@@ -19,6 +19,11 @@ values of axiotypic-dotnet, to a relative error of 1e-12. Version 1.3 is less ac
 
 The [decision to use it](https://github.com/axiotypic/axiotypic-kotlin/issues/6) has the full results.
 
+## Size in an app
+
+It adds nothing until it has methods that an app can call. Shrunk by themselves, the normal, Student's t, chi-squared,
+F, gamma and beta distributions of Commons take about 26 KB of a download.
+
 ## License of Apache Commons
 
 Apache Commons Statistics has the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). An app that includes
