@@ -35,8 +35,5 @@ words:
   - datetimeoffset
   - foojay
   - frankbuckley
-  - gradlew
-  - kotlinx
-  - ktlint
   - temurin
   - vararg
