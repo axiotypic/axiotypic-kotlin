@@ -247,11 +247,12 @@ private fun JsonPrimitive.dateTime(): DateTime? {
     }
 }
 
+/** With an offset, the time must be in range both as it is written and in UTC. */
 private val DateTime.isValid: Boolean
     get() =
         local.year in 1..9999 &&
             local.nano % NANOSECONDS_PER_TICK == 0 &&
-            (offset == null || offset.isWholeMinutes)
+            (offset == null || (offset.isWholeMinutes && local.toInstant(offset).isYearValid))
 
 private val ZoneOffset.isWholeMinutes: Boolean
     get() = totalSeconds % 60 == 0 && Math.abs(totalSeconds) <= MAX_OFFSET_HOURS * 3600
@@ -281,8 +282,7 @@ internal object OffsetDateTimeCodec : Codec<OffsetDateTime>() {
         return JsonPrimitive(value.toLocalDateTime().toJsonText() + offset)
     }
 
-    override fun isValid(value: OffsetDateTime) =
-        DateTime(value.toLocalDateTime(), value.offset).isValid && value.toInstant().isYearValid
+    override fun isValid(value: OffsetDateTime) = DateTime(value.toLocalDateTime(), value.offset).isValid
 
     override fun key(value: OffsetDateTime): Instant = value.toInstant()
 }

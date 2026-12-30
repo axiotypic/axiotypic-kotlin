@@ -136,6 +136,20 @@ class DataFrameTest {
     }
 
     @Test
+    fun `a time with an offset must be in range in UTC too`() {
+        for (type in listOf("datetime", "datetimeoffset")) {
+            for (time in listOf("0001-01-01T00:59:59.9999999+01:00", "9999-12-31T23:00:00-01:00")) {
+                val json = """{"col":[{"vec":{"d":"$type","v":["$time"]}}]}"""
+                assertFailsWith<DataFrameFormatException>(json) { DataFrame.fromJson(json) }
+            }
+            for (time in listOf("0001-01-01T01:00:00+01:00", "9999-12-31T22:59:59.9999999-01:00")) {
+                val json = """{"col":[{"vec":{"d":"$type","v":["$time"]}}]}"""
+                assertEquals(1, DataFrame.fromJson(json).rowCount)
+            }
+        }
+    }
+
+    @Test
     fun `a number with a huge exponent fails without filling the memory`() {
         for (type in listOf("int32", "uint64", "decimal", "datetime64")) {
             val json = """{"col":[{"vec":{"d":"$type","v":[1e999999999]}}]}"""
