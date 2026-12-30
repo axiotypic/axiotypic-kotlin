@@ -34,7 +34,8 @@ JDK 17 if you have another version. The parts are:
 - **Same behavior as .NET.** A library with a counterpart in
   [axiotypic-dotnet](https://github.com/axiotypic/axiotypic-dotnet) gives the same results. Where Kotlin cannot, the
   library's README says so and a test covers it.
-- **Dependencies.** A library has none at run time but kotlinx.serialization unless a maintainer agrees.
+- **Dependencies.** A library has none at run time but kotlinx.serialization unless a maintainer agrees. They agreed to
+  Apache Commons Statistics for `axiotypic-statistics` only, and its types stay out of the public API.
   `gradle/libs.versions.toml` holds the version of each tool and dependency.
 - **Kotlin version.** Keep to Kotlin 2.4 until apps can read libraries that a later version compiled. The catalog says
   what stops them.

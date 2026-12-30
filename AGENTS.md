@@ -36,8 +36,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It has the commands and the rules
 - **Same behavior as .NET:** a library that has a counterpart in
   [axiotypic-dotnet](https://github.com/axiotypic/axiotypic-dotnet) gives the same results. Test it with data from
   there, in `test-data/`. Do not edit those files here.
-- **Dependencies:** a library has none at run time but kotlinx.serialization unless a maintainer agrees. Put every
-  version in `gradle/libs.versions.toml`.
+- **Dependencies:** a library has none at run time but kotlinx.serialization unless a maintainer agrees. They agreed to
+  Apache Commons Statistics for `axiotypic-statistics` only. Put every version in `gradle/libs.versions.toml`.
 - **Build:** read [docs/agents/kotlin.md](docs/agents/kotlin.md) before you change how the libraries build. The files in
   `build-logic/src` are copies from axiotypic/standards.
 - **Gradle plugins:** commit IDs here have 64 characters. Do not add a plugin that reads the Git history, unless you
