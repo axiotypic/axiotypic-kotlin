@@ -1,0 +1,108 @@
+public final class com/axiotypic/dataframes/Categories {
+	public fun <init> (Ljava/util/List;Z)V
+	public synthetic fun <init> (Ljava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getValues ()Ljava/util/List;
+	public final fun isOrdered ()Z
+}
+
+public final class com/axiotypic/dataframes/DataFrame {
+	public static final field Companion Lcom/axiotypic/dataframes/DataFrame$Companion;
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun get (Ljava/lang/String;)Lcom/axiotypic/dataframes/Series;
+	public final fun get (Ljava/lang/String;Lcom/axiotypic/dataframes/DataType;)Lcom/axiotypic/dataframes/Series;
+	public final fun getColumns ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRowCount ()I
+	public final fun toJson ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/dataframes/DataFrame$Companion {
+	public final fun fromJson (Ljava/lang/String;)Lcom/axiotypic/dataframes/DataFrame;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/axiotypic/dataframes/DataFrameFormatException : kotlinx/serialization/SerializationException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/axiotypic/dataframes/DataFrameSerializer : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/axiotypic/dataframes/DataFrameSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/axiotypic/dataframes/DataFrame;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/axiotypic/dataframes/DataFrame;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class com/axiotypic/dataframes/DataType {
+	public static final field Companion Lcom/axiotypic/dataframes/DataType$Companion;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNullable ()Lcom/axiotypic/dataframes/DataType;
+	public final fun isNullable ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/dataframes/DataType$Companion {
+	public final fun getBOOL ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getCHAR ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getDATE ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getDATETIME ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getDATETIME64 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getDATETIMEOFFSET ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getDECIMAL ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getFLOAT16 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getFLOAT32 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getFLOAT64 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getINT16 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getINT32 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getINT64 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getINT8 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getSTRING ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getUINT16 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getUINT32 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getUINT64 ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getUINT8 ()Lcom/axiotypic/dataframes/DataType;
+}
+
+public final class com/axiotypic/dataframes/DateTime {
+	public fun <init> (Ljava/time/LocalDateTime;Ljava/time/ZoneOffset;)V
+	public synthetic fun <init> (Ljava/time/LocalDateTime;Ljava/time/ZoneOffset;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/time/LocalDateTime;
+	public final fun component2 ()Ljava/time/ZoneOffset;
+	public final fun copy (Ljava/time/LocalDateTime;Ljava/time/ZoneOffset;)Lcom/axiotypic/dataframes/DateTime;
+	public static synthetic fun copy$default (Lcom/axiotypic/dataframes/DateTime;Ljava/time/LocalDateTime;Ljava/time/ZoneOffset;ILjava/lang/Object;)Lcom/axiotypic/dataframes/DateTime;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLocal ()Ljava/time/LocalDateTime;
+	public final fun getOffset ()Ljava/time/ZoneOffset;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/dataframes/Series {
+	public static final field Companion Lcom/axiotypic/dataframes/Series$Companion;
+	public static final field MAX_LENGTH I
+	public fun <init> (Lcom/axiotypic/dataframes/DataType;Ljava/util/List;Ljava/lang/String;Lcom/axiotypic/dataframes/Categories;Ljava/util/Map;)V
+	public synthetic fun <init> (Lcom/axiotypic/dataframes/DataType;Ljava/util/List;Ljava/lang/String;Lcom/axiotypic/dataframes/Categories;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCategories ()Lcom/axiotypic/dataframes/Categories;
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Lcom/axiotypic/dataframes/DataType;
+	public final fun getValues ()Ljava/util/List;
+	public final fun label (Ljava/lang/Object;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/dataframes/Series$Companion {
+}
+
+public final class com/axiotypic/dataframes/SeriesSerializer : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/axiotypic/dataframes/SeriesSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/axiotypic/dataframes/Series;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/axiotypic/dataframes/Series;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
