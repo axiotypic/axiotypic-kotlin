@@ -1,0 +1,50 @@
+# axiotypic-data-frames
+
+Reads and writes the JSON of the data frames in
+[`Axiotypic.DataFrames`](https://github.com/axiotypic/axiotypic-dotnet), with every value exact.
+
+```kotlin
+import com.axiotypic.dataframes.DataFrame
+import com.axiotypic.dataframes.DataType
+
+val frame = DataFrame.fromJson(json)
+
+val times: List<Instant> = frame.get("time", DataType.DATETIME64).values
+val scores: List<Double?> = frame.get("mean_score", DataType.FLOAT64.nullable).values
+```
+
+A missing value is `null`. Only a column of nullable type can have one, so the compiler makes you handle it.
+
+`DataFrame` can also be a property of a class that is `@Serializable`, such as the response of a service.
+
+## Types
+
+| Type in the JSON | Type in Kotlin |
+| --- | --- |
+| `float64`, `float32`, `float16` | `Double`, `Float`, `Float` |
+| `int64`, `int32`, `int16`, `int8` | `Long`, `Int`, `Short`, `Byte` |
+| `uint64`, `uint32`, `uint16`, `uint8` | `ULong`, `UInt`, `UShort`, `UByte` |
+| `decimal` | `BigDecimal` |
+| `datetime64` | `java.time.Instant` |
+| `datetime` | `DateTime`, which is a `LocalDateTime` and an offset if it is known |
+| `datetimeoffset` | `OffsetDateTime` |
+| `date` | `LocalDate` |
+| `bool`, `char`, `string` | `Boolean`, `Char`, `String` |
+
+A type that starts with `na_`, such as `na_int32`, is the nullable type.
+
+## Errors
+
+`DataFrame.fromJson` throws `DataFrameFormatException` for text that is not a data frame. The message says where the
+problem is, such as `Column 1, value 1: expected a valid int8.` It never contains the value, which could be about a
+person. If you read a frame as part of another class, kotlinx.serialization can quote text that is not JSON in its own
+errors.
+
+A constructor throws `IllegalArgumentException` for a value that .NET could not read, such as a time with microseconds in
+a `datetime64` column.
+
+## Differences from .NET
+
+- If a property is repeated, this library reads the last one. .NET rejects the JSON.
+- .NET reads a `datetimeoffset` that has no offset in the time zone of the computer. This library rejects it.
+- .NET changes a `datetime` that has a numeric offset to the time zone of the computer. This library keeps it as it is.

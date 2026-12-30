@@ -1,0 +1,39 @@
+# axiotypic-kotlin
+
+Open-source Kotlin libraries for Android. They give the same results as the .NET libraries in
+[axiotypic-dotnet](https://github.com/axiotypic/axiotypic-dotnet), so that an app and its server can share data and
+calculations.
+
+| Library | What it does |
+| --- | --- |
+| [`axiotypic-data-frames`](axiotypic-data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
+
+The libraries have not reached version 1.0.0, so a new release can change an API. The
+[release notes](https://github.com/axiotypic/axiotypic-kotlin/releases) describe each breaking change.
+
+## Use a library
+
+The libraries are not in a Maven repository yet. You can build them with your app instead. Clone this repository next to
+it, then add this line to the app's `settings.gradle.kts`:
+
+```kotlin
+includeBuild("../axiotypic-kotlin")
+```
+
+Then add a library to the `dependencies` of a module. Gradle takes it from the clone, whatever version you give:
+
+```kotlin
+implementation("com.axiotypic:axiotypic-data-frames:0.1.0")
+```
+
+All libraries share one version. If you use several, give them all the same version. Only the latest release is supported.
+
+## What the libraries need
+
+- Android 10 (API level 29) or later. They are plain Kotlin, so they also run on Java 17 or later.
+- Kotlin 2.4 or later.
+
+## Contribute
+
+See the [contributor guide](CONTRIBUTING.md) and the [security policy](SECURITY.md). The code has the
+[MIT license](LICENSE).
