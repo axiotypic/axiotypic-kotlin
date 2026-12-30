@@ -58,6 +58,21 @@ jobs:
       - if: matrix.build-mode == 'manual'
         run: ./gradlew testClasses --no-build-cache --no-configuration-cache --no-daemon --console=plain
 
+      # A scan that read nothing can look like a scan that found nothing.
+      - name: Check that CodeQL read every library
+        if: matrix.build-mode == 'manual'
+        run: |
+          missing=0
+          while read -r file; do
+            if [[ -f "$CODEQL_EXTRACTOR_JAVA_SOURCE_ARCHIVE_DIR$PWD/$file" ]]; then
+              echo "Read $file"
+            else
+              echo "::error file=$file::CodeQL did not read this file."
+              missing=1
+            fi
+          done < <(git ls-files '*/src/main/*.kt')
+          exit "$missing"
+
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
