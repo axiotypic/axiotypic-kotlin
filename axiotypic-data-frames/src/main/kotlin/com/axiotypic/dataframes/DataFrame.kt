@@ -31,7 +31,7 @@ public class DataFrame(
      * @throws NoSuchElementException if there is no such column.
      */
     public operator fun get(name: String): Series<*> =
-        columns.firstOrNull { it.name == name } ?: throw NoSuchElementException("There is no column \"$name\".")
+        columns.firstOrNull { it.name == name } ?: throw NoSuchElementException("There is no column with that name.")
 
     /**
      * Gets the first column with a name, as a series of the type that it should have.
@@ -45,7 +45,7 @@ public class DataFrame(
         type: DataType<T>,
     ): Series<T> {
         val column = get(name)
-        require(column.type === type) { "The column \"$name\" has the type ${column.type}, not $type." }
+        require(column.type === type) { "The column has the type ${column.type}, not $type." }
         return column as Series<T>
     }
 

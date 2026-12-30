@@ -159,10 +159,15 @@ internal object UInt64Codec : Codec<ULong>() {
     override fun write(value: ULong) = literal(value.toString())
 }
 
+// From the start of year 1 to the end of year 9999.
+private const val FIRST_SECOND = -62_135_596_800
+private const val LAST_SECOND = 253_402_300_799
+
+private val Instant.isYearValid: Boolean get() = epochSecond in FIRST_SECOND..LAST_SECOND
+
 internal object InstantCodec : Codec<Instant>() {
-    // From the start of year 1 to the end of year 9999.
     private val milliseconds =
-        WholeNumberCodec(-62_135_596_800_000, 253_402_300_799_999) { Instant.ofEpochMilli(it) }
+        WholeNumberCodec(FIRST_SECOND * 1000, LAST_SECOND * 1000 + 999) { Instant.ofEpochMilli(it) }
 
     override val namesMissing get() = true
 
@@ -187,17 +192,20 @@ internal object DecimalCodec : Codec<BigDecimal>() {
 
     override fun key(value: BigDecimal): BigDecimal = value.stripTrailingZeros()
 
+    /** `bitLength` leaves out the sign, so that of -2^96 is 96 and that of 2^96 is 97. */
+    private val BigDecimal.hasRoom: Boolean get() = unscaledValue().abs().bitLength() <= MAX_BITS
+
     /** Gets the number with a scale that .NET can hold. This drops zeros at the end only where it must. */
     private fun fit(value: BigDecimal): BigDecimal? {
         if (value.signum() == 0) return BigDecimal.ZERO.setScale(value.scale().coerceIn(0, MAX_SCALE))
         if (value.scale() < -MAX_SCALE) return null
         var number = if (value.scale() < 0) value.setScale(0) else value
-        if (number.scale() > MAX_SCALE || number.unscaledValue().bitLength() > MAX_BITS) {
+        if (number.scale() > MAX_SCALE || !number.hasRoom) {
             val shortest = number.stripTrailingZeros()
             val scale = maxOf(shortest.scale(), 0)
             if (scale > MAX_SCALE) return null
             number = shortest.setScale(minOf(number.scale(), MAX_SCALE))
-            while (number.unscaledValue().bitLength() > MAX_BITS) {
+            while (!number.hasRoom) {
                 if (number.scale() == scale) return null
                 number = number.setScale(number.scale() - 1)
             }
@@ -213,8 +221,6 @@ private const val MAX_OFFSET_HOURS = 14
 /** .NET keeps 7 digits of a second. */
 private const val TICK_DIGITS = 7
 private const val NANOSECONDS_PER_TICK = 100
-
-private val Instant.isYearValid: Boolean get() = atOffset(ZoneOffset.UTC).year in 1..9999
 
 private fun String.toDate(): LocalDate? =
     try {

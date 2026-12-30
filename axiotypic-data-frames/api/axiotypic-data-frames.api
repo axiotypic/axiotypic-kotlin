@@ -90,6 +90,7 @@ public final class com/axiotypic/dataframes/Series {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getType ()Lcom/axiotypic/dataframes/DataType;
 	public final fun getValues ()Ljava/util/List;
+	public final fun label (Ljava/lang/Object;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 

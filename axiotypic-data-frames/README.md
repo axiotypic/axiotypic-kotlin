@@ -15,6 +15,9 @@ val scores: List<Double?> = frame.get("mean_score", DataType.FLOAT64.nullable).v
 
 A missing value is `null`. Only a column of nullable type can have one, so the compiler makes you handle it.
 
+To show the label of a value, use `series.label(value)`. It treats equal values as the same, such as 0.5 and 0.50, which
+the keys of `series.labels` do not.
+
 `DataFrame` can also be a property of a class that is `@Serializable`, such as the response of a service.
 
 ## Types

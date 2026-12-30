@@ -17,7 +17,7 @@ public class Categories<out T>(
  *
  * @property values The values. A missing value is `null`, and only a series of nullable type can hold one.
  * @property categories The values that the series can take, if it is categorical.
- * @property labels The label of each value that has one. No two values share a label.
+ * @property labels The label of each value that has one. No two values share a label. Use [label] to look one up.
  * @throws IllegalArgumentException if .NET could not read the series. The message never quotes a value.
  */
 public class Series<T>(
@@ -39,6 +39,15 @@ public class Series<T>(
         if (categories != null) checkCategories(categories)
         checkLabels()
     }
+
+    private val labelsByKey: Map<Any, String> = this.labels.mapKeys { keyOf(it.key) }
+
+    /**
+     * Gets the label of a value, or `null` if it has none.
+     *
+     * Unlike [labels], this finds a value that is equal but not identical, such as 0.5 for 0.50.
+     */
+    public fun label(value: T): String? = labelsByKey[keyOf(value)]
 
     private fun checkCategories(categories: Categories<T>) {
         checkValues("category", categories.values)

@@ -4,12 +4,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 class DataFrameTest {
     private val frame =
@@ -32,6 +35,45 @@ class DataFrameTest {
     fun `does not get a column that is missing or has another type`() {
         assertFailsWith<NoSuchElementException> { frame["other"] }
         assertFailsWith<IllegalArgumentException> { frame.get("score", DataType.FLOAT64) }
+    }
+
+    @Test
+    fun `an error for a column does not quote its name`() {
+        val named = DataFrame(listOf(Series(DataType.INT32, listOf(1), "private")))
+
+        val missing = assertFailsWith<NoSuchElementException> { frame["private"] }
+        val otherType = assertFailsWith<IllegalArgumentException> { named.get("private", DataType.INT64) }
+
+        assertEquals("There is no column with that name.", missing.message)
+        assertEquals("The column has the type int32, not int64.", otherType.message)
+    }
+
+    @Test
+    fun `finds the label of a value that is equal but not identical`() {
+        val decimal = Series(DataType.DECIMAL, listOf(BigDecimal("0.5")), labels = mapOf(BigDecimal("0.50") to "Half"))
+        val zero = Series(DataType.FLOAT64.nullable, listOf(-0.0), labels = mapOf(0.0 to "None", null to "Missing"))
+        val noon = OffsetDateTime.parse("2026-01-01T12:00:00Z")
+        val oneOClock = noon.withOffsetSameInstant(ZoneOffset.ofHours(1))
+        val time = Series(DataType.DATETIMEOFFSET, listOf(noon), labels = mapOf(oneOClock to "Noon"))
+
+        assertEquals("Half", decimal.label(decimal.values[0]))
+        assertEquals("None", zero.label(zero.values[0]))
+        assertEquals("Missing", zero.label(Double.NaN))
+        assertEquals("Noon", time.label(time.values[0]))
+        assertNull(decimal.label(BigDecimal.ONE))
+        assertEquals(setOf(BigDecimal("0.50")), decimal.labels.keys)
+    }
+
+    @Test
+    fun `the range of a decimal is the same on both sides of zero`() {
+        val largest = BigDecimal("79228162514264337593543950335")
+        for (value in listOf(largest, largest.negate())) {
+            assertEquals(value, Series(DataType.DECIMAL, listOf(value)).values[0])
+            val beyond = value + value.signum().toBigDecimal()
+            assertFailsWith<IllegalArgumentException> { Series(DataType.DECIMAL, listOf(beyond)) }
+            val json = """{"col":[{"vec":{"d":"decimal","v":[$beyond]}}]}"""
+            assertFailsWith<DataFrameFormatException> { DataFrame.fromJson(json) }
+        }
     }
 
     @Test
@@ -72,6 +114,10 @@ class DataFrameTest {
                 { Series(DataType.FLOAT16, listOf(0.1f)) },
                 { Series(DataType.DECIMAL, listOf(BigDecimal("1e-29"))) },
                 { Series(DataType.DATETIME64, listOf(Instant.ofEpochSecond(0, 1))) },
+                { Series(DataType.DATETIME64, listOf(Instant.MIN)) },
+                { Series(DataType.DATETIME64, listOf(Instant.MAX)) },
+                { Series(DataType.DATETIME64, listOf(Instant.parse("0000-12-31T23:59:59.999Z"))) },
+                { Series(DataType.DATETIME64, listOf(Instant.parse("+10000-01-01T00:00:00Z"))) },
                 { Series(DataType.STRING, listOf("\ud800")) },
                 { Series(DataType.INT32, listOf(3), categories = Categories(listOf(1, 2))) },
                 { Series(DataType.INT32, listOf(1), labels = mapOf(1 to "One", 2 to "One")) },
