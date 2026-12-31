@@ -25,6 +25,36 @@ line.predict(3.0) // 4.75
 
 An interval has a confidence level of 0.95, unless you pass another one.
 
+## Growth of a running total
+
+`GrowthRate` estimates how fast a running total grows, such as the number of words that a child knows. Give it the gain
+between each visit and the one before, and the time between them.
+
+```kotlin
+import com.axiotypic.statistics.GrowthRate
+
+val months = listOf(0.0, 1.0, 2.5, 3.0, 5.0, 6.0, 7.5)
+val words = listOf(120, 124, 135, 137, 150, 158, 163)
+
+val growth = GrowthRate.estimate(
+    gains = words.zipWithNext { earlier, later -> later - earlier },
+    times = months.zipWithNext { earlier, later -> later - earlier },
+)
+growth.rate // 5.7 new words a month
+growth.interval() // 3.5 to 8.0
+```
+
+**The first total is a starting point and not a gain.** It holds every word that the child knew before the first visit.
+The code above uses it only to work out the first gain. As a gain of its own, it would make the rate far too high.
+
+The rate is an average over the whole period, so it does not show whether the growth speeds up or slows down.
+
+| Case | Result |
+| --- | --- |
+| The lower limit is below zero | It becomes zero, because a total that never falls cannot have a negative rate |
+| Every gain is zero | The rate is zero. The standard error, the dispersion and both limits are NaN, because nothing shows how much a gain varies. |
+| There are fewer than two gains, a gain is negative, or a time is not positive | `estimate` throws `IllegalArgumentException`. If a total can fall, this method does not suit it. |
+
 ## When not to use a method
 
 | Method | A poor choice when |
@@ -34,11 +64,14 @@ An interval has a confidence level of 0.95, unless you pass another one.
 | `quantile` | The sample is too small for the share. The 99th percentile of 20 values is close to the largest one. |
 | `wilsonInterval` | The trials depend on each other, such as repeated answers to one question. The interval is then too narrow. It is also not for a count in a period of time, such as words in an hour. |
 | `LinearRegression` | The points are not independent, do not follow a straight line, or scatter more in one part than in another |
+| `GrowthRate` | The gains add up to only a few. [For 24 steady gains](https://github.com/axiotypic/axiotypic-dotnet/blob/main/numerics/src/Axiotypic.Statistics/README.md#what-the-interval-allows-for) that add up to 3 on average, a 95% interval contains the true rate 85% of the time. Uneven gains need a larger sum. |
 
-**Do not fit a line through running totals**, such as all the words that a child knows at each visit. Each total
-contains the earlier ones, so the points are not independent and the interval is far too narrow. In a
-[simulation](https://github.com/axiotypic/axiotypic-dotnet/blob/main/numerics/src/Axiotypic.Statistics/README.md#why-not-fit-a-line-through-the-totals),
-the 95% interval of a line through 24 totals contained the true rate only 27% of the time.
+**Do not fit a line through running totals**, such as all the words that a child knows at each visit. Use
+[`GrowthRate`](#growth-of-a-running-total). Each total contains the earlier ones, so the points are not independent and
+the interval of a line is far too narrow. In a
+[simulation](https://github.com/axiotypic/axiotypic-dotnet/blob/main/numerics/src/Axiotypic.Statistics/README.md#why-not-fit-a-line-through-the-totals)
+with 24 steady gains, the 95% interval of the line contained the true rate only 27% of the time, and that of
+`GrowthRate` 97%.
 
 A line also says nothing about what lies beyond the first and the last point, and does not show that one thing causes
 the other. One point that is far from the rest can decide its slope.
@@ -59,12 +92,15 @@ LinearRegression.fit(points.map { it.first }, points.map { it.second })
 
 This does not leave out NaN. If your numbers can have it, filter with `isNaN()` too.
 
+`GrowthRate` takes no missing values. Leave out a visit without a total before you work out the gains, so that the next
+gain covers the whole time since the visit before.
+
 An estimate that a sample is too small for is NaN too, such as the standard deviation of one value.
 
 ## Accuracy
 
-The tests use the reference values of axiotypic-dotnet, from NumPy, SciPy and NIST, with the same limits: 1e-12 for most
-results, and a relative error of 2e-11 for p-values.
+The tests use the reference values of axiotypic-dotnet, from NumPy, SciPy, R and NIST, with the same limits: 1e-12 for
+most results, 5e-12 for growth rates, and a relative error of 2e-11 for p-values.
 
 Sums and products are exact, and only the result is rounded. This is slower than simple arithmetic, but 10,000 values
 take only about 3 ms on a desktop computer.
@@ -79,6 +115,8 @@ take only about 3 ms on a desktop computer.
 - An interval with a level below 0.0001 has fewer than 12 correct digits.
 - The last digits can differ. More can if large numbers nearly cancel, such as for a small intercept that is far from
   the points. .NET then rounds before the end.
+- If the standard error of a growth rate is too large for a `Double`, the upper limit is infinite. .NET can still give
+  one that fits.
 
 ## Probability distributions
 
@@ -93,8 +131,8 @@ reference values of axiotypic-dotnet, to a relative error of 1e-12. Version 1.3 
 | Student's t with less than 1 degree of freedom, beyond about 1e154 | Wrong: a tail is zero, and a quantile stops there |
 | The log density of an argument of 1e150 or more, or below 1e-300 | Often infinite |
 
-Only the first one affects this library, for a line through 100,000 points or more. For 1 degree of freedom, it has its
-own formulas.
+Only the first one affects this library, for a line through 100,000 points or as many gains. For 1 degree of freedom, it
+has its own formulas.
 
 The [decision to use it](https://github.com/axiotypic/axiotypic-kotlin/issues/6) has the full results.
 
@@ -105,7 +143,7 @@ R8 needs no extra rules. This is what the library added to the download of a sma
 | What the app used | Added |
 | --- | --- |
 | `describe` and `quantile` | 4 KB |
-| Every method | 24 KB |
+| Every method | 27 KB |
 
 ## License of Apache Commons
 

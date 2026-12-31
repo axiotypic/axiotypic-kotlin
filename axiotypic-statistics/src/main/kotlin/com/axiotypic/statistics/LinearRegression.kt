@@ -7,7 +7,7 @@ import java.math.BigInteger
  *
  * The errors, the test and the intervals assume that the points are independent, and that they scatter around the line
  * in the same normal distribution everywhere. Running totals do not: each one contains the earlier ones, so the intervals
- * are far too narrow. A line also does not show that one thing causes the other.
+ * are far too narrow. [GrowthRate] is for those. A line also does not show that one thing causes the other.
  *
  * A result that the points do not have is NaN. They all are if a value is missing or infinite.
  *
