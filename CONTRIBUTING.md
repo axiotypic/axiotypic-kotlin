@@ -55,8 +55,10 @@ It runs two checks:
 - **Dependencies.** A library has none at run time but kotlinx.serialization unless a maintainer agrees. They agreed to
   Apache Commons Statistics for `axiotypic-statistics` only, and its types stay out of the public API.
   `gradle/libs.versions.toml` holds the version of each tool and dependency.
+- **Updates.** Dependabot opens a pull request each month for Gradle and its dependencies, one for the linters and one for
+  the actions. It leaves out axiotypic/standards.
 - **Kotlin version.** Keep to Kotlin 2.4 until apps can read libraries that a later version compiled. The catalog says
-  what stops them.
+  what stops them. When you change to a later version, also change `.github/dependabot.yml`, which refuses Kotlin 2.5.
 - **Errors.** A message says where a problem is. It never contains the data, which can be personal.
 - **Tests.** A bug fix needs a test that fails without it.
 - **Commits and pull requests.** Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), with the
