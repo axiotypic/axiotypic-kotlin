@@ -7,7 +7,7 @@ calculations.
 | Library | What it does |
 | --- | --- |
 | [`axiotypic-data-frames`](axiotypic-data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
-| [`axiotypic-statistics`](axiotypic-statistics/README.md) | Will hold statistics that work without a connection. It has nothing to call yet. |
+| [`axiotypic-statistics`](axiotypic-statistics/README.md) | Summarizes a sample, and estimates a rate or a straight line with confidence intervals |
 
 The libraries have not reached version 1.0.0, so a new release can change an API. The
 [release notes](https://github.com/axiotypic/axiotypic-kotlin/releases) describe each breaking change.
