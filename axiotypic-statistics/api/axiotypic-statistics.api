@@ -47,6 +47,27 @@ public final class com/axiotypic/statistics/DescriptiveStatisticsKt {
 	public static final fun quantile (Ljava/util/Collection;D)D
 }
 
+public final class com/axiotypic/statistics/GrowthRate {
+	public static final field Companion Lcom/axiotypic/statistics/GrowthRate$Companion;
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDegreesOfFreedom ()I
+	public final fun getDispersion ()D
+	public final fun getRate ()D
+	public final fun getStandardError ()D
+	public fun hashCode ()I
+	public final fun interval (D)Lcom/axiotypic/statistics/ConfidenceInterval;
+	public static synthetic fun interval$default (Lcom/axiotypic/statistics/GrowthRate;DILjava/lang/Object;)Lcom/axiotypic/statistics/ConfidenceInterval;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/statistics/GrowthRate$Companion {
+	public final fun estimate (Ljava/util/List;Ljava/util/List;)Lcom/axiotypic/statistics/GrowthRate;
+}
+
 public final class com/axiotypic/statistics/LinearRegression {
 	public static final field Companion Lcom/axiotypic/statistics/LinearRegression$Companion;
 	public final fun component1 ()D

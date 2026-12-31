@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.os.Bundle
 import com.axiotypic.dataframes.DataFrame
 import com.axiotypic.dataframes.DataType
+import com.axiotypic.statistics.GrowthRate
 import com.axiotypic.statistics.LinearRegression
 import com.axiotypic.statistics.describe
 import com.axiotypic.statistics.quantile
@@ -50,6 +51,10 @@ class AppTest : Instrumentation() {
         check(line.predict(3.0) == 4.75)
         check(line.pValue in 0.12..0.13)
         check(line.slopeInterval().upper in 2.2..2.3)
+
+        val growth = GrowthRate.estimate(gains = listOf(2, 10), times = listOf(1, 1))
+        check(growth.rate == 6.0)
+        check(growth.interval(0.5).lower in 1.9..2.1)
     }
 }
 
