@@ -1,11 +1,7 @@
 package com.axiotypic.statistics
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.apache.commons.statistics.distribution.BetaDistribution
 import org.apache.commons.statistics.distribution.ChiSquaredDistribution
@@ -19,7 +15,6 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import java.io.File
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -35,12 +30,7 @@ import kotlin.test.assertEquals
  */
 class DistributionReferenceTest {
     private val cases =
-        Json
-            .parseToJsonElement(File("../test-data/axiotypic-dotnet/distributions.json").readText())
-            .jsonObject
-            .getValue("distributions")
-            .jsonArray
-            .map { Case(it.jsonObject) }
+        readReference("distributions.json").objects("distributions").map { Case(it) }
 
     @Test
     fun `only the distributions that Commons does not have are left out`() {
@@ -183,10 +173,8 @@ private class Case(
         return steps * UNIT * abs(point.number("argument")) * point.number("density") / tail
     }
 
-    fun values(name: String) = json.getValue(name).jsonArray.map { it.jsonObject }
+    fun values(name: String) = json.objects(name)
 }
 
 /** Half the gap between 1 and the next number. */
 private const val UNIT = 1.1102230246251565e-16
-
-private fun JsonObject.number(name: String) = getValue(name).jsonPrimitive.double

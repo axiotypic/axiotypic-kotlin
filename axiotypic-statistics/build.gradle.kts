@@ -12,7 +12,7 @@ dependencies {
 
 tasks.test {
     inputs
-        .file(rootProject.layout.projectDirectory.file("test-data/axiotypic-dotnet/distributions.json"))
+        .dir(rootProject.layout.projectDirectory.dir("test-data/axiotypic-dotnet"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
