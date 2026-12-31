@@ -46,6 +46,17 @@ errors.
 A constructor throws `IllegalArgumentException` for a value that .NET could not read, such as a time with microseconds in
 a `datetime64` column.
 
+## Size in an app
+
+R8 needs no extra rules. The library adds more to an app that does not already use kotlinx.serialization. This is what it
+added to the download of a small app that R8 had shrunk:
+
+| What the app already used | Added |
+| --- | --- |
+| Nothing from kotlinx.serialization | 78 KB |
+| kotlinx.serialization, for JSON | 50 KB |
+| kotlinx.serialization, with a serializer of the app's own | 24 KB |
+
 ## Differences from .NET
 
 - If a property is repeated, this library reads the last one. .NET rejects the JSON.
