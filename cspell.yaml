@@ -48,6 +48,7 @@ overrides:
   - filename: ['samples/study-designer/core/**/*.kt', 'cspell.yaml']
     words:
       - dotless
+      - nonfinite
     ignoreRegExpList:
       # A Unicode escape in a Kotlin or JSON string.
       - /\\u[0-9a-fA-F]{4}/g
@@ -65,6 +66,7 @@ words:
   - focusable
   - foojay
   - frankbuckley
+  - Gelman
   - getprop
   - Kronrod
   - Lentz
@@ -73,6 +75,7 @@ words:
   - objectweb
   - println
   - Remapper
+  - sdk_gphone16k_arm64
   - sdkmanager
   - significand
   - studydesigner

@@ -133,6 +133,10 @@ class GraphEditorTest {
         refused(GraphProblem.DUPLICATE_NAME) { editor.rename(0, " b ") }
         refused(GraphProblem.CONTROL_CHARACTER) { editor.rename(0, "a\nb") }
         refused(GraphProblem.CAUSE_IS_OUTCOME) { editor.setQuestion(1, 1) }
+        for (value in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            refused(GraphProblem.NONFINITE_PEOPLE) { editor.setPlan(value, 80.0) }
+            refused(GraphProblem.NONFINITE_TARGET) { editor.setPlan(150.0, value) }
+        }
         for (effect in listOf(Double.NaN, Double.POSITIVE_INFINITY, -2.01, 2.01)) {
             refused(GraphProblem.EFFECT_OUT_OF_RANGE) { editor.setEffect(0, 2, effect) }
         }
