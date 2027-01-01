@@ -19,3 +19,7 @@ rootProject.name = "axiotypic-kotlin"
 include("axiotypic-causal")
 include("axiotypic-data-frames")
 include("axiotypic-statistics")
+
+// The Android app has its own build. Only the sample's JVM code belongs here.
+include("study-designer-core")
+project(":study-designer-core").projectDir = file("samples/study-designer/core")
