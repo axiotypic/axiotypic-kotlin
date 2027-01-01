@@ -53,6 +53,7 @@ overrides:
       - /\\u[0-9a-fA-F]{4}/g
 words:
   - androidtest
+  - atanh
   - avdmanager
   - axiotypic
   - borderless
@@ -65,6 +66,10 @@ words:
   - foojay
   - frankbuckley
   - getprop
+  - Kronrod
+  - Lentz
+  - noncentrality
+  - nonpositive
   - objectweb
   - println
   - Remapper
@@ -72,6 +77,8 @@ words:
   - significand
   - studydesigner
   - swiftshader
+  - Temme
   - temurin
   - udevadm
+  - underflows
   - vararg
