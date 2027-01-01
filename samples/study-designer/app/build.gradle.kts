@@ -17,6 +17,7 @@ android {
     defaultConfig {
         minSdk = 29
         targetSdk = 37
+        testInstrumentationRunner = "com.axiotypic.studydesigner.PlanTest"
     }
     buildTypes {
         release {

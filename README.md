@@ -36,8 +36,9 @@ All libraries share one version. If you use several, give them all the same vers
 
 ## Try an Android sample
 
-[Study Designer](samples/study-designer/README.md) shows how the estimated chance of finding a gain changes with
-the number of successful studies. Its Kotlin core runs on Java 17 without an Android SDK.
+[Study Designer](samples/study-designer/README.md) plans t tests for one group, paired changes or two equal groups.
+It also shows how precisely a count of successful studies estimates the chance of success. Its Kotlin core runs on
+Java 17 without an Android SDK.
 
 ## Contribute
 

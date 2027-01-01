@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="power">Power and assurance</string>
+    <string name="counts">Study counts</string>
+    <string name="design">Study design</string>
+    <string name="gain">Expected gain</string>
+    <string name="people_per_group">People per group</string>
+    <string name="sd_scores">SD of scores</string>
+    <string name="target">Target (%)</string>
+    <string name="level">Significance level</string>
+    <string name="gain_sd">SD of gains</string>
+    <string name="uncertain">Allow for an uncertain gain</string>
+    <string name="two_sided">Test for a gain or loss (two-sided)</string>
+    <color name="code">#143649</color>
+    <string name="explain_sd">SD means standard deviation. It measures how widely the scores or changes vary. For an uncertain gain, also give the SD of plausible gains.</string>
+    <string name="try_example">Use example</string>
+    <string name="calculating">Calculating the plan…</string>
+    <string name="failure">Could not calculate this plan. Check the assumptions and try again.</string>
+    <string name="copy">Copy report</string>
+    <string name="show_code">Show code</string>
+    <string name="copy_code">Copy Kotlin</string>
+    <string name="copied">Copied</string>
+    <string name="table">Chances by size</string>
+    <string name="kotlin">Kotlin example</string>
+    <string name="details">Test details</string>
+    <string name="power_help">Power is the chance of a significant result if the true gain equals the expected gain.</string>
+    <string name="assurance_help">Assurance is the chance of finding a real gain, averaged over the plausible gains.</string>
+</resources>

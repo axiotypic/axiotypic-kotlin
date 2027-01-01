@@ -37,6 +37,7 @@ overrides:
       - wakeup
 words:
   - androidtest
+  - ARGB
   - atanh
   - avdmanager
   - axiotypic
@@ -51,6 +52,7 @@ words:
   - getprop
   - Kronrod
   - Lentz
+  - logcat
   - noncentrality
   - nonpositive
   - objectweb
@@ -58,6 +60,7 @@ words:
   - Remapper
   - sdkmanager
   - significand
+  - stdlib
   - studydesigner
   - swiftshader
   - Temme
