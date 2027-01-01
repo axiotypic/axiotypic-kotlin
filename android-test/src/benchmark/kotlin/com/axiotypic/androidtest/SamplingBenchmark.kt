@@ -7,12 +7,10 @@ import android.os.Bundle
 import android.os.Debug
 import com.axiotypic.sampling.Fit
 import com.axiotypic.sampling.fit
-import java.util.concurrent.CountDownLatch
+import com.axiotypic.sampling.timeToStop
 import java.util.concurrent.FutureTask
-import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.math.abs
-import kotlin.time.measureTime
 import kotlin.time.measureTimedValue
 
 /** Runs only on explicit request. One worker fits the studies in order. */
@@ -72,26 +70,5 @@ class SamplingBenchmark : Instrumentation() {
         }
         check(results.all { it.probability in 0.0..1.0 && it.width.isFinite() && it.width > 0 })
         check(results.all { it.divergences == 0 && it.depthHits == 0 }) { "Check the sampling diagnostics." }
-    }
-
-    private fun timeToStop(): Long {
-        val started = CountDownLatch(1)
-        var interrupted = false
-        val worker =
-            thread {
-                try {
-                    fit(0) { started.countDown() }
-                } catch (_: InterruptedException) {
-                    interrupted = true
-                }
-            }
-        check(started.await(30, TimeUnit.SECONDS)) { "The chain did not reach the first retained draw." }
-        val elapsed =
-            measureTime {
-                worker.interrupt()
-                worker.join(5000)
-            }
-        check(!worker.isAlive && interrupted) { "The worker did not stop on request." }
-        return elapsed.inWholeMicroseconds
     }
 }

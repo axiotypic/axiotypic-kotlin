@@ -49,8 +49,9 @@ before deciding whether to proceed with either model. A faster first fit alone c
   and the two summaries of the gain. A single worker runs four chains in sequence. Each chain uses 500 steps to tune
   the step size, then keeps 1,000 draws.
 - The runner discards one fit before timing the first study and then the batch. It reports elapsed microseconds in
-  `singleUs` and `batchUs`. In a separate fit it requests an interrupt after the first retained draw. `stopUs` measures
-  from the request until the worker exits without a result. Each leapfrog step checks for an interrupt.
+  `singleUs` and `batchUs`. In a separate fit the worker pauses at the first retained draw until the runner
+  requests an interrupt. The next leapfrog step checks for that interrupt. `stopUs` measures the time from
+  the request until the worker exits without a result, including the time to wake the worker.
 - `beforePssKiB` and `highestPssKiB` give process memory in KiB before the batch and the largest reading during it.
   Proportional set size counts private memory plus a share of each shared page. The runner waits 50 ms
   between readings. Sampling takes time and can miss peaks. Check `samples` before interpreting the maximum.
@@ -86,7 +87,8 @@ that the chains have sampled the full distribution.
 ## Emulator checks
 
 The Android 17 emulator (API 37, Google `sdk_gphone16k_arm64`) ran the two commands three times each.
-These measurements check the procedure. They give no estimate of phone performance.
+These runs preceded the change to pause at the first draw. Their stop times exclude that wake-up and cannot
+be compared directly with new runs. The measurements give no estimate of phone performance.
 
 | Fits | Single (ms) | Batch (ms) | Before (KiB) | Highest reading (KiB) | Readings | Stop (µs) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

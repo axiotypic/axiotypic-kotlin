@@ -1,8 +1,14 @@
 package com.axiotypic.sampling
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class SamplingTest {
     @Test
@@ -47,6 +53,29 @@ class SamplingTest {
         val single = fit(0)
         fit(1)
         assertEquals(single, fit(0))
+    }
+
+    @Test
+    fun `a delayed request leaves the worker at its first draw and the sampler sees the interrupt`() {
+        val started = CountDownLatch(1)
+        val callback =
+            FutureTask {
+                waitForStop(started)
+                Thread.currentThread().isInterrupted
+            }
+        val worker = thread { callback.run() }
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            assertFailsWith<TimeoutException> { callback.get(100, TimeUnit.MILLISECONDS) }
+        } finally {
+            worker.interrupt()
+        }
+        assertTrue(callback.get(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `the benchmark interrupts a real fit after the first draw`() {
+        timeToStop()
     }
 
     @Test
