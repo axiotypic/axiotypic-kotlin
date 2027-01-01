@@ -32,18 +32,26 @@ words:
   - androidtest
   - avdmanager
   - axiotypic
+  - borderless
   - cmdline
   - codehaus
   - dataframes
   - datetimeoffset
+  - focusable
   - foojay
   - frankbuckley
   - getprop
+  - keyevent
+  - keyguard
   - objectweb
+  - println
   - Remapper
   - sdkmanager
   - significand
+  - studydesigner
   - swiftshader
   - temurin
   - udevadm
+  - uiautomator
   - vararg
+  - wakeup

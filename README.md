@@ -34,6 +34,11 @@ All libraries share one version. If you use several, give them all the same vers
 - Android 10 (API level 29) or later. They are plain Kotlin, so they also run on Java 17 or later.
 - Kotlin 2.4 or later.
 
+## Try an Android sample
+
+[Study Designer](samples/study-designer/README.md) shows how the estimated chance of finding a gain changes with
+the number of successful studies. Its Kotlin core runs on Java 17 without an Android SDK.
+
 ## Contribute
 
 See the [contributor guide](CONTRIBUTING.md) and the [security policy](SECURITY.md). The code has the
