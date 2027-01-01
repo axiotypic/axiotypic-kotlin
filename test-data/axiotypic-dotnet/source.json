@@ -11,11 +11,18 @@
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/growth_rate.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/noncentral_t.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/random_sequences.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/statistics.json"
   ],
   "additionalSources": [
+    {
+      "commit": "9c2c12c01a303cb92f1e1659ce1a9cc34a3c068447135de76267228fb9ed7508",
+      "files": [
+        "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Planning/study-designer-plans.json"
+      ]
+    },
     {
       "commit": "ee39d8d410ec9c4de2ba0bc2015b3378c22f17475ca120e3d07d77116a01dbc5",
       "files": [

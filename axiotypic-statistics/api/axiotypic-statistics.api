@@ -1,3 +1,12 @@
+public final class com/axiotypic/statistics/AlternativeHypothesis : java/lang/Enum {
+	public static final field GREATER Lcom/axiotypic/statistics/AlternativeHypothesis;
+	public static final field LESS Lcom/axiotypic/statistics/AlternativeHypothesis;
+	public static final field TWO_SIDED Lcom/axiotypic/statistics/AlternativeHypothesis;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/statistics/AlternativeHypothesis;
+	public static fun values ()[Lcom/axiotypic/statistics/AlternativeHypothesis;
+}
+
 public final class com/axiotypic/statistics/ConfidenceInterval {
 	public fun <init> (DD)V
 	public final fun component1 ()D
@@ -106,6 +115,92 @@ public final class com/axiotypic/statistics/LinearRegression$Companion {
 	public static synthetic fun fit$default (Lcom/axiotypic/statistics/LinearRegression$Companion;Ljava/util/List;Ljava/util/List;ZILjava/lang/Object;)Lcom/axiotypic/statistics/LinearRegression;
 }
 
+public final class com/axiotypic/statistics/NoncentralStudentT {
+	public fun <init> (DD)V
+	public final fun cumulativeProbability (D)D
+	public final fun density (D)D
+	public final fun getDegreesOfFreedom ()D
+	public final fun getNoncentrality ()D
+	public final fun logDensity (D)D
+	public final fun quantile (D)D
+	public final fun upperProbability (D)D
+	public final fun upperQuantile (D)D
+}
+
+public final class com/axiotypic/statistics/NormalEffects {
+	public fun <init> (DD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun copy (DD)Lcom/axiotypic/statistics/NormalEffects;
+	public static synthetic fun copy$default (Lcom/axiotypic/statistics/NormalEffects;DDILjava/lang/Object;)Lcom/axiotypic/statistics/NormalEffects;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMean ()D
+	public final fun getProbabilityBelowZero ()D
+	public final fun getStandardDeviation ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/statistics/PlannedSize {
+	public final fun component1 ()Lcom/axiotypic/statistics/PlannedSizeStatus;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCeiling ()D
+	public final fun getLargestSize ()I
+	public final fun getProbability ()D
+	public final fun getSize ()Ljava/lang/Integer;
+	public final fun getStatus ()Lcom/axiotypic/statistics/PlannedSizeStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/statistics/PlannedSizeStatus : java/lang/Enum {
+	public static final field FOUND Lcom/axiotypic/statistics/PlannedSizeStatus;
+	public static final field LARGEST_SIZE_TOO_SMALL Lcom/axiotypic/statistics/PlannedSizeStatus;
+	public static final field OUT_OF_REACH Lcom/axiotypic/statistics/PlannedSizeStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/statistics/PlannedSizeStatus;
+	public static fun values ()[Lcom/axiotypic/statistics/PlannedSizeStatus;
+}
+
+public final class com/axiotypic/statistics/PlannedTTest {
+	public fun <init> (Lcom/axiotypic/statistics/TTestDesign;DLcom/axiotypic/statistics/AlternativeHypothesis;D)V
+	public synthetic fun <init> (Lcom/axiotypic/statistics/TTestDesign;DLcom/axiotypic/statistics/AlternativeHypothesis;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun assurance (ILcom/axiotypic/statistics/NormalEffects;)D
+	public final fun findEffect (ID)D
+	public final fun findSize (DDI)Lcom/axiotypic/statistics/PlannedSize;
+	public final fun findSize (DLcom/axiotypic/statistics/NormalEffects;I)Lcom/axiotypic/statistics/PlannedSize;
+	public static synthetic fun findSize$default (Lcom/axiotypic/statistics/PlannedTTest;DDIILjava/lang/Object;)Lcom/axiotypic/statistics/PlannedSize;
+	public static synthetic fun findSize$default (Lcom/axiotypic/statistics/PlannedTTest;DLcom/axiotypic/statistics/NormalEffects;IILjava/lang/Object;)Lcom/axiotypic/statistics/PlannedSize;
+	public final fun getAlternative ()Lcom/axiotypic/statistics/AlternativeHypothesis;
+	public final fun getDesign ()Lcom/axiotypic/statistics/TTestDesign;
+	public final fun getLevel ()D
+	public final fun getStandardDeviation ()D
+	public final fun power (ID)D
+	public final fun result (ID)Lcom/axiotypic/statistics/PlannedTTestResult;
+}
+
+public final class com/axiotypic/statistics/PlannedTTestResult {
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()D
+	public final fun component6 ()D
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCriticalEstimate ()D
+	public final fun getDegreesOfFreedom ()D
+	public final fun getExaggeration ()D
+	public final fun getPower ()D
+	public final fun getStandardError ()D
+	public final fun getWrongSignRate ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/axiotypic/statistics/StudyChainRandom {
 	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun nextDouble ()D
@@ -125,5 +220,14 @@ public final class com/axiotypic/statistics/StudyDraws$Companion {
 	public static synthetic fun oneGroup-u8mUwH4$default (Lcom/axiotypic/statistics/StudyDraws$Companion;JIIDDLjava/lang/Double;ILjava/lang/Object;)Lcom/axiotypic/statistics/StudyDraws;
 	public final fun twoGroups-u8mUwH4 (JIIDDLjava/lang/Double;)Lcom/axiotypic/statistics/StudyDraws;
 	public static synthetic fun twoGroups-u8mUwH4$default (Lcom/axiotypic/statistics/StudyDraws$Companion;JIIDDLjava/lang/Double;ILjava/lang/Object;)Lcom/axiotypic/statistics/StudyDraws;
+}
+
+public final class com/axiotypic/statistics/TTestDesign : java/lang/Enum {
+	public static final field ONE_SAMPLE Lcom/axiotypic/statistics/TTestDesign;
+	public static final field PAIRED Lcom/axiotypic/statistics/TTestDesign;
+	public static final field TWO_SAMPLE Lcom/axiotypic/statistics/TTestDesign;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/statistics/TTestDesign;
+	public static fun values ()[Lcom/axiotypic/statistics/TTestDesign;
 }
 
