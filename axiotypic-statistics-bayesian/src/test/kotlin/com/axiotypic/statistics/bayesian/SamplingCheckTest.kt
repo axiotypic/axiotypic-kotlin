@@ -66,6 +66,15 @@ class SamplingCheckTest {
     private fun records(count: Int = 1000) = draws(count, seed = 82).map { SamplingChain(it, 0, 0) }
 
     @Test
+    fun `compare the computed energy fraction before rounding it for display`() {
+        // In exact arithmetic the ratio is 16 / (160/3). Kotlin and .NET both get the Double below 0.3.
+        val steps = doubleArrayOf(0.0, 1.0, 2.0, 4.0, 7.0, 8.0)
+        val energy = energyFraction(steps)
+        assertEquals(0.3.nextDown(), energy)
+        assertFalse(evaluate(energy = energy).passed)
+    }
+
+    @Test
     fun `four well mixed chains pass all checks for every parameter`() {
         val gain = draws()
         val before = gain.map { it.copyOf() }
