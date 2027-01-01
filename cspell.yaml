@@ -24,6 +24,12 @@ ignorePaths:
   - cspell-words.yaml
   - docs/agents
 overrides:
+  - filename: ['axiotypic-causal/**/*.kt', 'cspell.yaml']
+    words:
+      - disjointness
+      - Liśkiewicz
+      - Textor
+      - Zander
   - filename: ['**/*.md', 'cspell.yaml']
     words:
       - nonblank
@@ -48,6 +54,7 @@ overrides:
       - /\\u[0-9a-fA-F]{4}/g
 words:
   - androidtest
+  - atanh
   - avdmanager
   - axiotypic
   - borderless
@@ -60,6 +67,10 @@ words:
   - foojay
   - frankbuckley
   - getprop
+  - Kronrod
+  - Lentz
+  - noncentrality
+  - nonpositive
   - objectweb
   - println
   - Remapper
@@ -67,6 +78,8 @@ words:
   - significand
   - studydesigner
   - swiftshader
+  - Temme
   - temurin
   - udevadm
+  - underflows
   - vararg
