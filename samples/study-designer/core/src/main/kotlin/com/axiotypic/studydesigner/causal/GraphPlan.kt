@@ -3,6 +3,8 @@ package com.axiotypic.studydesigner.causal
 import com.axiotypic.studydesigner.PlanForm
 import com.axiotypic.studydesigner.StudyDesign
 import com.axiotypic.studydesigner.entered
+import com.axiotypic.studydesigner.regressionGainRange
+import com.axiotypic.studydesigner.scoreRange
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.log10
@@ -30,7 +32,7 @@ fun CausalAnalysis.toPlan(scoreSd: Double?): PlanForm? {
     if (!current.isValid || !spread.isFinite() || spread <= 0 || !change.isFinite() || abs(change) <= SMALLEST_EFFECT) {
         return null
     }
-    val points = scoreSd?.takeIf { it in 0.001..100_000.0 && it * abs(change) >= SMALLEST_EFFECT } ?: 10.0
+    val points = scoreSd?.takeIf { it in scoreRange && it * abs(change) in regressionGainRange } ?: 10.0
 
     // Match the graph page in .NET. Keep six decimals, or six significant digits for a small amount.
     fun amount(value: Double): Double {

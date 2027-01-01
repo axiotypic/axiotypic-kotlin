@@ -59,11 +59,33 @@ class CausalAnalystTest {
     }
 
     @Test
+    fun `graph transfer falls back to ten points when a gain would exceed the planner range`() {
+        val editor = GraphEditor(study("Z [adjusted] Z -> T Z -> Y T -> Y"))
+        editor.setEffect(2, 0, 0.8)
+        editor.setEffect(2, 1, -1.2)
+        editor.setEffect(0, 1, 1.5)
+        val analysis = analyst.analyze(editor.inputs)
+        assertEquals(1.5, analysis.effect)
+        val plan = assertNotNull(analysis.toPlan(100_000.0)?.inputs())
+        assertEquals(10.0, plan.spread)
+        assertEquals(15.0, plan.gain)
+    }
+
+    @Test
+    fun `an effect below the planning limit is distinct from zero`() {
+        val page = GraphPage(analyst.analyze(direct(1e-9)))
+        assertNotEquals("No effect", page.size)
+        assertTrue("too small" in page.notice)
+        assertEquals("No effect", GraphPage(analyst.analyze(direct(0.0))).size)
+    }
+
+    @Test
     fun `the graph decides validity even when bias happens to be zero`() {
         val editor = GraphEditor(study("G -> T G -> Y T -> Y"))
         editor.setEffect(2, 0, 0.0)
         val result = analyst.analyze(editor.inputs)
         assertEquals(result.effect, result.current.coefficient)
+        assertFalse("this bias" in GraphPage(result).notice)
         assertFalse(result.current.isValid)
         assertEquals(NoSize.BIASED, result.current.noSize)
         assertNull(result.current.peopleNeeded)

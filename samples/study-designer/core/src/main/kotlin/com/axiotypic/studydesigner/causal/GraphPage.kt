@@ -39,7 +39,7 @@ class GraphPage(
         when (noSize) {
             NoSize.BIASED -> "No recommendation"
             NoSize.IMPOSSIBLE -> "Unavailable"
-            NoSize.NO_EFFECT -> "No effect"
+            NoSize.NO_EFFECT -> if (coefficient == 0.0) "No effect" else "Effect too small"
             NoSize.OVER_LIMIT -> "Over 100,000"
             null -> peopleNeeded.toString()
         }
@@ -67,9 +67,13 @@ class GraphPage(
             analysis.obstacle?.let { add("No measured choice works. ${reason(it)}") }
             if (!analysis.current.isValid) {
                 if (analysis.obstacle == null) add(analysis.current.reasonText())
-                add("More people cannot remove this bias.")
+                if (effect != null && estimate != effect) {
+                    add("More people cannot remove this bias.")
+                } else {
+                    add("A larger study cannot rule out bias from this choice.")
+                }
             } else if (analysis.current.noSize == NoSize.NO_EFFECT) {
-                add("There is no effect to plan for.")
+                add("The effect is zero or too small for the planner to calculate a study size.")
             } else if (analysis.impossible == null) {
                 add("This choice estimates the total effect of $cause on $outcome.")
             }

@@ -53,10 +53,10 @@ Try these edits on the tutoring example.
    85.13% power at 150 people and require 132 people for 80% power. With an SD of 1 point for plausible gains,
    the planner needs 231 people for 80% assurance.
 
-The planner uses the score SD on the planning page, or 10 if that value is missing, invalid or would give a
-gain below 0.000000001 points. The gain is positive even for a decrease. The regression description names the
-direction, the cause, the outcome and any adjustments. A transfer needs a valid choice, a positive spread and
-an absolute effect above 0.000000001 SD.
+The planner uses the score SD on the planning page. It uses 10 if the SD is missing or invalid, or if the gain
+would fall outside 0.000000001 to 100,000 points. The gain is positive even for a decrease. The regression
+description names the direction, the cause, the outcome and any adjustments. A transfer needs a valid choice,
+a positive spread and an absolute effect above 0.000000001 SD.
 
 Tap a variable or arrow to edit it. Drag a variable to move it. The **Variables** and **Arrows** lists offer
 the same edits with a keyboard or TalkBack. **Move** takes percentages from the left and top. Edit the question

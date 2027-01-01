@@ -3,6 +3,10 @@ package com.axiotypic.studydesigner
 import com.axiotypic.statistics.AlternativeHypothesis
 import com.axiotypic.statistics.TTestDesign
 import com.axiotypic.studydesigner.causal.RegressionDesign
+import com.axiotypic.studydesigner.causal.SMALLEST_EFFECT
+
+internal val scoreRange = 0.001..100_000.0
+internal val regressionGainRange = SMALLEST_EFFECT..scoreRange.endInclusive
 
 enum class StudyDesign(
     val title: String,
@@ -39,21 +43,18 @@ data class PlanForm(
     val problems: Map<Field, String> =
         buildMap {
             val model = regression.takeIf { design == StudyDesign.REGRESSION }
-            val minimum = if (model == null) 0.001 else 1e-9
-            val range = minimum..100_000.0
+            val range = if (model == null) scoreRange else regressionGainRange
             val smallest = model?.let { it.adjusted.size + 4 } ?: 2
             if (gain.isBlank()) {
                 put(Field.GAIN, "Enter the gain you expect in points.")
             } else if (gain.number() !in range) {
-                put(Field.GAIN, "Enter a gain from ${entered(minimum)} to 100,000 points.")
+                put(Field.GAIN, "Enter a gain from ${entered(range.start)} to 100,000 points.")
             }
-            if (spread.number() !in
-                0.001..100_000.0
-            ) {
+            if (spread.number() !in scoreRange) {
                 put(Field.SPREAD, "Enter a standard deviation from 0.001 to 100,000.")
             }
             if (gainSd != null && gainSd.number() !in range) {
-                put(Field.GAIN_SD, "Enter a standard deviation of plausible gains from ${entered(minimum)} to 100,000.")
+                put(Field.GAIN_SD, "Enter an SD of plausible gains from ${entered(range.start)} to 100,000.")
             }
             if (design == StudyDesign.REGRESSION && model == null) {
                 put(Field.SIZE, "Choose an analysis on the causal graph page first.")
