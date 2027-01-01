@@ -37,6 +37,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs["debug"]
         }
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".benchmark"
+        }
     }
     packaging {
         resources.excludes += "META-INF/**"
@@ -67,6 +71,7 @@ dependencies {
     implementation("com.axiotypic:axiotypic-statistics")
     implementation("com.axiotypic:axiotypic-statistics-bayesian")
     implementation(libs.kotlinx.serialization.json)
+    add("benchmarkImplementation", "com.axiotypic:study-sampling-benchmark")
 
     debugImplementation(files(renameTests))
     libraries.forEach { debugImplementation("com.axiotypic:${it.name}") }
@@ -96,7 +101,10 @@ val testOnAndroid =
 androidComponents {
     onVariants { variant ->
         val apk = variant.artifacts.get(SingleArtifact.APK)
-        testOnAndroid.configure { if (variant.name == "debug") debugApk = apk else releaseApk = apk }
+        when (variant.name) {
+            "debug" -> testOnAndroid.configure { debugApk = apk }
+            "release" -> testOnAndroid.configure { releaseApk = apk }
+        }
     }
 }
 
