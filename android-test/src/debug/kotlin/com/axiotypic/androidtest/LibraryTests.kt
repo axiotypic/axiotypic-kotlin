@@ -8,7 +8,7 @@ import java.lang.reflect.Method
 
 /**
  * Runs the tests in the classes that [names] lists. The launcher of JUnit 6 needs Java modules, which Android does not
- * have, so this runs the two kinds of test that the libraries use, and refuses a class with anything else from JUnit.
+ * have. This runner supports the two kinds of test the libraries use and rejects other JUnit annotations on methods.
  */
 fun main(names: Array<String>) {
     val passed =

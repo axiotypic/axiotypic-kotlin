@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-description = "Reads and writes the JSON of Axiotypic data frames, with every value exact"
+description = "Reads and writes data frames in the JSON format of Axiotypic.DataFrames"
 
 dependencies {
     api(libs.kotlinx.serialization.json)

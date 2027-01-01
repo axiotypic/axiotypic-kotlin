@@ -67,7 +67,7 @@ dependencies. The tests compile both programs and compare their output with the 
 
 ## Test the core
 
-Run these commands from the repository root. With JDK 17, the tests need no Android SDK or device.
+Run this command from the repository root. With JDK 17, the tests need no Android SDK or device.
 
 ```shell
 ./gradlew :study-designer-core:test
@@ -97,10 +97,14 @@ editor.setPlan(people = 150.0, targetPercent = 80.0)
 val saved = GraphFile.write(editor.inputs)
 ```
 
-DAGitty has no effects. Show `opened.note` so the user knows that each arrow starts at 0.2. If every variable
-has a position, the reader scales each axis to the page. Otherwise it places each variable below its causes.
-The graph can hold 15 variables. Each keeps its ID when you rename it. An arrow's effect must lie between
--2 and 2, inclusive.
+DAGitty records arrows without effect sizes. Show `opened.note` so the user knows that each arrow starts at 0.2.
+If the file marks several exposures or outcomes, the reader takes the first of each in declaration order.
+If every variable has a position, the reader scales each axis to the page. Otherwise it arranges the graph in rows
+with each variable below its causes.
+
+A graph holds up to 15 variables. Each keeps its ID when you rename or move it. Files refer to variables by
+name. When you reopen a file, the reader assigns new IDs in declaration order, starting at zero.
+An arrow's effect must lie between -2 and 2, inclusive.
 
 Use `beginDrag`, `dragTo` and `finishDrag` to move a variable in one undo step. Positions run from zero at
 the top left to one at the bottom right. `cancel()` drops the preview. Undo and redo also drop any preview
@@ -168,7 +172,7 @@ and their regression plans with .NET. They also compare the [Cholesky factors](.
 
 ## Run the app
 
-Install Android SDK Platform 37 and Platform Tools. Set `ANDROID_HOME` to the SDK folder, add its
+Install JDK 17, Android SDK Platform 37 and Platform Tools. Set `ANDROID_HOME` to the SDK folder, add its
 `platform-tools` folder to your path and connect a device or start an emulator running Android 10 or later.
 
 ```shell
