@@ -1,5 +1,7 @@
 package com.axiotypic.statistics
 
+import kotlin.math.nextDown
+import kotlin.math.nextUp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -97,6 +99,17 @@ class DescriptiveStatisticsTest {
         assertEquals(17.5, listOf(10, 20, 30, 40).quantile(0.25))
         // This is close to zero, because the numbers are not quite -0.1 and 0.3. The value is from exact fractions.
         assertEquals(-6.938893903907228e-18, listOf(-0.1, 0.3).quantile(0.25))
+    }
+
+    @Test
+    fun `a quantile just off the midpoint of adjacent subnormal values rounds to the nearer one`() {
+        val unit = Double.MIN_VALUE
+        val lower = listOf(unit, 2 * unit)
+        val upper = listOf(2 * unit, 3 * unit)
+        assertEquals(unit, lower.quantile(0.5.nextDown()))
+        assertEquals(2 * unit, lower.quantile(0.5))
+        assertEquals(2 * unit, upper.quantile(0.5))
+        assertEquals(3 * unit, upper.quantile(0.5.nextUp()))
     }
 
     @Test
