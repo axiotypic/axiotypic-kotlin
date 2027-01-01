@@ -1,6 +1,7 @@
 package com.axiotypic.studydesigner
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Color
@@ -30,6 +31,7 @@ class GraphActivity : Activity() {
             GraphPage(analyst.analyze(it))
         }
     private val documents = LatestCalculation<() -> OpenedGraph?, OpenedGraph?>({ runOnUiThread(it) }) { it() }
+    private var opening: AlertDialog? = null
     internal lateinit var editor: GraphEditor
         private set
     private lateinit var controls: GraphControls
@@ -100,7 +102,11 @@ class GraphActivity : Activity() {
         button(R.id.redo).isEnabled = editor.canRedo
         button(R.id.arrows).isEnabled = graph.variables.size >= 2
         button(R.id.settings).text =
-            getString(R.string.graph_settings, input.people?.toInt() ?: "?", input.targetPercent ?: "?")
+            getString(
+                R.string.graph_settings,
+                input.people?.let(::entered) ?: "?",
+                input.targetPercent?.let(::entered) ?: "?",
+            )
         drawing.analysis = null
         drawing.contentDescription =
             "${graph.variables.size} variables and ${graph.arrows.size} arrows. Use the lists below to edit."
@@ -263,6 +269,19 @@ class GraphActivity : Activity() {
     ) {
         val study = editor.inputs
         button(R.id.files).isEnabled = false
+        if (!save) {
+            // Menus and drag gestures refer to the old graph until the new one replaces it.
+            opening =
+                AlertDialog
+                    .Builder(this)
+                    .setMessage(R.string.file_opening)
+                    .setNegativeButton(android.R.string.cancel) { dialog, _ -> dialog.cancel() }
+                    .setOnCancelListener {
+                        documents.cancel()
+                        opening = null
+                        button(R.id.files).isEnabled = true
+                    }.show()
+        }
         documents.submit({
             if (save) {
                 checkNotNull(contentResolver.openOutputStream(uri, "wt")).use {
@@ -282,6 +301,8 @@ class GraphActivity : Activity() {
                 }
             }
         }) { result ->
+            opening?.dismiss()
+            opening = null
             button(R.id.files).isEnabled = true
             result
                 .onSuccess {
@@ -319,6 +340,7 @@ class GraphActivity : Activity() {
     }
 
     override fun onDestroy() {
+        opening?.dismiss()
         jobs.close()
         documents.close()
         super.onDestroy()

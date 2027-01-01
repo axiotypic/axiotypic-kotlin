@@ -147,14 +147,14 @@ internal class GraphControls(
     fun settings() {
         form(
             "Study settings",
-            "People" to (study.people?.toInt()?.toString() ?: ""),
-            "Target power (%)" to (study.targetPercent?.toString() ?: ""),
+            "People" to (study.people?.let(::entered) ?: ""),
+            "Target power (%)" to (study.targetPercent?.let(::entered) ?: ""),
         ) {
-            val n = it[0].number()
+            val n = it[0].trim().toIntOrNull()
             val target = it[1].number()
-            require(n in 20.0..100_000.0 && n % 1 == 0.0) { "Enter a whole number of people from 20 to 100,000." }
+            require(n != null && n in 20..100_000) { "Enter a whole number from 20 to 100000 without separators." }
             require(target > 2.5 && target <= 99.9) { "Enter a target above 2.5% and up to 99.9%." }
-            editor.setPlan(n, target)
+            editor.setPlan(n.toDouble(), target)
         }
     }
 
@@ -215,7 +215,7 @@ internal class GraphControls(
                 }
 
                 1 -> {
-                    form("Move", "From left (%)" to (v.x * 100).toString(), "From top (%)" to (v.y * 100).toString()) {
+                    form("Move", "From left (%)" to entered(v.x * 100), "From top (%)" to entered(v.y * 100)) {
                         val x = it[0].number()
                         val y = it[1].number()
                         require(x in 0.0..100.0 && y in 0.0..100.0) { "Both positions must be from 0 to 100." }
@@ -246,7 +246,7 @@ internal class GraphControls(
         choose(arrow(a), listOf("Change effect", "Reconnect", "Reverse", "Delete arrow")) { index ->
             when (index) {
                 0 -> {
-                    form("Change effect", "Effect (SD)" to a.effect.toString()) {
+                    form("Change effect", "Effect (SD)" to entered(a.effect)) {
                         editor.setEffect(a.from, a.to, it.single().number())
                     }
                 }

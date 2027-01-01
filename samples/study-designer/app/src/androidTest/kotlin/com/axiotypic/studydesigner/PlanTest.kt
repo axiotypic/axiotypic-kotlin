@@ -13,6 +13,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inspector.WindowInspector
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -234,9 +235,18 @@ class PlanTest : Instrumentation() {
             waitForGraph()
             check(file.readText() == initial)
             ui {
+                // A graph file may contain incomplete settings. Never hide the fraction in an invalid count.
+                graph.editor.setPlan(150.5, 80.0)
+                graph.refresh()
+                val settings = (view(R.id.settings) as TextView).text.toString()
+                check("150.5" in settings)
+                graph.editor.undo()
                 graph.editor.rename(0, "Changed")
                 graph.refresh()
+                val windows = WindowInspector.getGlobalWindowViews()
                 graph.document(Uri.fromFile(file), save = false)
+                // A modal dialog keeps menus for the old graph closed while the file loads.
+                check(WindowInspector.getGlobalWindowViews().any { it !in windows })
             }
             waitForGraph()
             ui { check(GraphFile.write(graph.editor.inputs) == initial) }

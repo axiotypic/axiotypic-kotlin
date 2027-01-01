@@ -33,7 +33,8 @@ internal fun rounded(
         "Unbounded"
     }
 
-internal fun entered(value: Double): String = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+/** Keep all digits when filling numeric fields. Their keyboards cannot enter an exponent. */
+fun entered(value: Double): String = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
 
 private fun count(value: Int) = String.format(Locale.US, "%,d", value)
 
