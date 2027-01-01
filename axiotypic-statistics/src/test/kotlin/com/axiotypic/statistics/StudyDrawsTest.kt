@@ -1,5 +1,6 @@
 package com.axiotypic.statistics
 
+import java.math.BigDecimal
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlin.test.Test
@@ -10,6 +11,22 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class StudyDrawsTest {
+    @Test
+    fun `multiplying a normal draw can overflow before adding the mean brings it back into range`() {
+        val z = StudyDraws.oneGroup(0uL, 4, 0, 0.0, 1.0).changed.first()
+        val mean = 1e308
+        val spread = 1.2e308
+        assertEquals(Double.NEGATIVE_INFINITY, spread * z)
+        val expected = (BigDecimal(spread) * BigDecimal(z) + BigDecimal(mean)).toDouble()
+        assertTrue(expected.isFinite())
+
+        val uncertain = StudyDraws.oneGroup(0uL, 4, 0, mean, 1.0, spread)
+        assertEquals(expected, uncertain.trueGain)
+        assertTrue(uncertain.changed.all { it == expected })
+        val fixed = StudyDraws.oneGroup(0uL, 4, 0, mean, spread)
+        assertEquals(expected, fixed.changed.first())
+    }
+
     @Test
     fun `each chain starts with its own word even when requested out of order`() {
         val seed = StudyDraws.twoGroups(1702uL, 70, 0, 5.0, 10.0).analysisSeed

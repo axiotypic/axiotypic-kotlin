@@ -67,9 +67,21 @@ public class StudyDraws private constructor(
             }
             val random = Philox(seed, (STUDY shl 32) or size.toULong(), replicate.toUInt())
             val analysisSeed = random.nextULong()
-            val truth = if (gainStandardDeviation == null) gain else gain + gainStandardDeviation * random.nextNormal()
 
-            fun scores(mean: Double) = DoubleArray(size) { mean + standardDeviation * random.nextNormal() }
+            fun normal(
+                mean: Double,
+                spread: Double,
+            ): Double {
+                val z = random.nextNormal()
+                val value = mean + spread * z
+                if (value.isFinite()) return value
+                // The product alone can overflow even when the sum is finite. Round only the final sum.
+                return sumOfProducts(doubleArrayOf(mean, spread), doubleArrayOf(1.0, z))
+            }
+
+            val truth = if (gainStandardDeviation == null) gain else normal(gain, gainStandardDeviation)
+
+            fun scores(mean: Double) = DoubleArray(size) { normal(mean, standardDeviation) }
             // Draw the entire usual group first. Alternating groups would give different scores.
             val usual = if (twoGroups) scores(-truth / 2) else null
             val changed = scores(if (twoGroups) truth / 2 else truth)
