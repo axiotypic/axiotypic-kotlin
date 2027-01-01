@@ -1,5 +1,10 @@
 package com.axiotypic.studydesigner
 
+import com.axiotypic.studydesigner.causal.CausalAnalyst
+import com.axiotypic.studydesigner.causal.CausalInputs
+import com.axiotypic.studydesigner.causal.GraphEditor
+import com.axiotypic.studydesigner.causal.GraphPage
+import com.axiotypic.studydesigner.causal.tutoringStudy
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -15,6 +20,23 @@ class LatestPlanTest {
     private val inputs = checkNotNull(PlanForm(gain = "5", gainSd = null).inputs())
 
     private fun next() = assertNotNull(events.poll(10, TimeUnit.SECONDS))
+
+    @Test
+    fun `a graph edit invalidates a late report and the previous transfer`() {
+        val editor = GraphEditor(tutoringStudy())
+        val analyst = CausalAnalyst()
+        LatestCalculation<CausalInputs, GraphPage>(events::add) { GraphPage(analyst.analyze(it)) }.use { work ->
+            work.submit(editor.inputs) { fail("Old graph") }
+            val stale = next()
+            editor.adjustFor(emptyList())
+            work.submit(editor.inputs) { assertEquals("0.36", it.getOrThrow().estimate) }
+            next().invoke()
+            stale()
+            assertEquals("No recommendation", work.current?.size)
+            work.cancel()
+            assertNull(work.current)
+        }
+    }
 
     @Test
     fun `a queued answer cannot replace a later one or be copied after an edit`() {

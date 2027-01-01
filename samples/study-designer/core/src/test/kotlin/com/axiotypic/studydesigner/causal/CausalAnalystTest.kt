@@ -222,6 +222,10 @@ class CausalAnalystTest {
         assertEquals(100, result.predictions.distinct().size)
         assertEquals(Prediction(0, 1, emptyList()), result.predictions.first())
         assertEquals(14, result.choices.size)
+        val page = GraphPage(result)
+        assertTrue("Partial list" in page.comparison && "Partial list" in page.predictionCount)
+        assertEquals(100, page.predictions.size)
+        assertTrue(page.predictionCount in page.report().html)
     }
 
     @Test

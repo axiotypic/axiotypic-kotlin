@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="GraphAction" parent="Action">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="GraphLink" parent="Action">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingHorizontal">8dp</item>
+    </style>
+    <string name="back_plan">Back to planner</string>
+    <string name="graph_files">File</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="arrange">Arrange</string>
+    <string name="variables">Variables</string>
+    <string name="arrows">Arrows</string>
+    <string name="adjust">Adjust for</string>
+    <string name="graph_instructions">Tap a variable or arrow to edit it. Drag a variable to move it. You can also use the lists below.</string>
+    <string name="graph_key">Solid teal shows the effect. Dashed orange marks a source of bias. Dotted outlines mark unmeasured variables.</string>
+    <string name="graph_question">%1$s → %2$s\u0020\u0020·\u0020\u0020Edit</string>
+    <string name="graph_settings">%1$s people\u0020\u0020·\u0020\u0020Target %2$s%%\u0020\u0020·\u0020\u0020Edit</string>
+    <string name="graph_adjusted">Adjust for %1$s</string>
+    <string name="graph_compare">Compare adjustments\u0020\u0020·\u0020\u0020%1$s</string>
+    <string name="plan_study">Plan this study</string>
+    <string name="graph_busy">Comparing choices…</string>
+    <string name="graph_error">Could not compare these choices. Check the graph and study settings.</string>
+    <string name="file_error">Could not read or write the graph. Check access to the file and try again.</string>
+    <string name="file_saved">Graph saved</string>
+    <string name="empty_graph">Use Variables to add a cause and an outcome.</string>
+    <string name="graph_report_limit">This report is too large for the clipboard. Try it with fewer adjustment variables.</string>
+</resources>

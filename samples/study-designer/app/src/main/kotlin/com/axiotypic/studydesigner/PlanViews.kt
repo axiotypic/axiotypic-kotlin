@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 internal fun View.dp(value: Int) = (resources.displayMetrics.density * value).roundToInt()
 
 private val navy = Color.rgb(20, 54, 73)
-private val mint = Color.rgb(159, 235, 214)
+internal val mint = Color.rgb(159, 235, 214)
 private val muted = Color.rgb(79, 99, 113)
 
 private val Ink.color: Int get() =
@@ -29,7 +29,7 @@ private val Ink.color: Int get() =
         Ink.MUTED -> muted
     }
 
-private fun LinearLayout.label(
+internal fun LinearLayout.label(
     value: String,
     size: Int = 15,
     color: Int = navy,

@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -17,6 +18,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import com.axiotypic.studydesigner.causal.GraphFile
+import java.io.File
 import java.util.concurrent.FutureTask
 
 /** Run on both Android versions in CI with the platform instrumentation API. */
@@ -35,6 +38,7 @@ class PlanTest : Instrumentation() {
                 activity = startActivitySync(intent)
                 waitForIdleSync()
                 checkPlan()
+                checkGraph()
                 val counts = Intent(targetContext, SummaryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 activity = startActivitySync(counts)
                 ui { check((view(R.id.count) as TextView).text == "160 of 200") }
@@ -125,6 +129,142 @@ class PlanTest : Instrumentation() {
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
             check(labels.any { it.contains("Smallest gain") })
             check(labels.none { it == "Assurance" })
+        }
+    }
+
+    private fun await(
+        message: String,
+        condition: () -> Boolean,
+    ) {
+        val deadline = SystemClock.elapsedRealtime() + 60_000
+        while (!ui(condition)) {
+            check(SystemClock.elapsedRealtime() < deadline) { message }
+            SystemClock.sleep(100)
+        }
+        waitForIdleSync()
+    }
+
+    private fun waitForGraph() =
+        await("The graph did not update.") {
+            activity.hasWindowFocus() && view(R.id.analysis).isShown && view(R.id.files).isEnabled
+        }
+
+    private fun checkGraph() {
+        val planner = activity
+        val monitor = addMonitor(GraphActivity::class.java.name, null, false)
+        ui { view(R.id.graph).performClick() }
+        val graph = waitForMonitorWithTimeout(monitor, 15_000) as GraphActivity
+        removeMonitor(monitor)
+        activity = graph
+        waitForGraph()
+        val clipboard = targetContext.getSystemService(ClipboardManager::class.java)
+        val initial =
+            ui {
+                check(view(R.id.graph_status).accessibilityLiveRegion == View.ACCESSIBILITY_LIVE_REGION_POLITE)
+                val drawing = view(R.id.drawing)
+                check("Tutoring to Practice" in drawing.contentDescription.toString())
+                check(view(R.id.transfer).isEnabled)
+                check(view(R.id.variables).isFocusable && view(R.id.arrows).isFocusable)
+                view(R.id.copy_graph).performClick()
+                val clip = checkNotNull(clipboard.primaryClip).getItemAt(0)
+                check("85.13%" in clip.text.toString() && "132" in checkNotNull(clip.htmlText))
+                val original = GraphFile.write(graph.editor.inputs)
+
+                fun drag(end: Int) {
+                    val time = SystemClock.uptimeMillis()
+                    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, end)) {
+                        val y = drawing.dp(if (action == MotionEvent.ACTION_DOWN) 31 else 89).toFloat()
+                        val event =
+                            MotionEvent.obtain(
+                                time,
+                                SystemClock.uptimeMillis(),
+                                action,
+                                drawing.width / 2f,
+                                y,
+                                0,
+                            )
+                        drawing.dispatchTouchEvent(event)
+                        event.recycle()
+                    }
+                }
+                drag(MotionEvent.ACTION_CANCEL)
+                check(!graph.editor.canUndo && !graph.editor.isDragging)
+                check(GraphFile.write(graph.editor.inputs) == original)
+                drag(MotionEvent.ACTION_UP)
+                check(view(R.id.undo).isEnabled && GraphFile.write(graph.editor.inputs) != original)
+                view(R.id.undo).performClick()
+                check(view(R.id.redo).isEnabled && GraphFile.write(graph.editor.inputs) == original)
+                view(R.id.redo).performClick()
+                check(GraphFile.write(graph.editor.inputs) != original)
+                view(R.id.undo).performClick()
+                graph.editor.adjustFor(emptyList())
+                graph.refresh()
+                check(!view(R.id.analysis).isShown)
+                view(R.id.copy_graph).performClick()
+                check(clipboard.primaryClip?.getItemAt(0)?.text == clip.text)
+                original
+            }
+        waitForGraph()
+        ui {
+            check(!view(R.id.transfer).isEnabled)
+            check("Bias path" in view(R.id.drawing).contentDescription.toString())
+            view(R.id.undo).performClick()
+            graph.editor.setMeasured(0, false)
+            graph.refresh()
+        }
+        for (index in 0..1) {
+            waitForGraph()
+            ui {
+                val remedies = view(R.id.remedies) as LinearLayout
+                check(!view(R.id.transfer).isEnabled && remedies.childCount == 2)
+                remedies.getChildAt(index).performClick()
+            }
+            waitForGraph()
+            ui {
+                check(view(R.id.transfer).isEnabled)
+                view(R.id.undo).performClick()
+            }
+        }
+        waitForGraph()
+        ui { view(R.id.undo).performClick() }
+        waitForGraph()
+        val file = File(targetContext.cacheDir, "study.json")
+        try {
+            ui { graph.document(Uri.fromFile(file), save = true) }
+            waitForGraph()
+            check(file.readText() == initial)
+            ui {
+                graph.editor.rename(0, "Changed")
+                graph.refresh()
+                graph.document(Uri.fromFile(file), save = false)
+            }
+            waitForGraph()
+            ui { check(GraphFile.write(graph.editor.inputs) == initial) }
+            file.writeText("dag { T [e] Y [o] T -> Y A B C D E F G H I J K L M }")
+            ui { graph.document(Uri.fromFile(file), save = false) }
+            waitForGraph()
+            ui {
+                check(graph.editor.inputs.graph.variables.size == 15)
+                check("Partial list" in (view(R.id.choices) as TextView).text)
+                check("First 100" in (view(R.id.predictions) as TextView).text)
+                view(R.id.undo).performClick()
+            }
+            waitForGraph()
+        } finally {
+            file.delete()
+        }
+        setInTouchMode(false)
+        ui { check(view(R.id.transfer).requestFocus()) }
+        sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+        activity = planner
+        await("The planner did not receive the graph.") { field(R.id.size).text.toString() == "150" }
+        waitForPlan()
+        ui {
+            check(field(R.id.gain).text.toString() == "2" && field(R.id.gain_sd).text.toString() == "1")
+            check(field(R.id.level).text.toString() == "0.025" && !(view(R.id.two_sided) as CheckBox).isChecked)
+            check("Prior grade, Exam version" in (view(R.id.regression) as TextView).text)
+            val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
+            check(labels.toList().containsAll(listOf("85.13%", "132", "231")))
         }
     }
 

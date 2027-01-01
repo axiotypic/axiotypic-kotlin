@@ -23,6 +23,8 @@
             <Button android:id="@+id/counts" style="@style/Action" android:text="@string/counts" />
         </LinearLayout>
 
+        <Button android:id="@+id/graph" style="@style/Action" android:text="@string/graph"
+            android:layout_width="match_parent" android:background="@drawable/input" />
         <TextView
             style="@style/Label"
             android:layout_marginTop="12dp"
@@ -44,6 +46,7 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp"
             android:spinnerMode="dropdown" />
+        <TextView android:id="@+id/regression" style="@style/Body" android:visibility="gone" />
         <LinearLayout style="@style/Row">
             <LinearLayout style="@style/Half">
                 <TextView style="@style/Prompt" android:labelFor="@+id/gain" android:text="@string/gain" />

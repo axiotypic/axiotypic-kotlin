@@ -25,4 +25,6 @@
     <string name="details">Test details</string>
     <string name="power_help">Power is the chance of a significant result if the true gain equals the expected gain.</string>
     <string name="assurance_help">Assurance is the chance of finding a real gain, averaged over the plausible gains.</string>
+    <string name="graph">Causal graph</string>
+    <string name="regression_help">Choose a valid analysis on the causal graph page. Then select Plan this study.</string>
 </resources>

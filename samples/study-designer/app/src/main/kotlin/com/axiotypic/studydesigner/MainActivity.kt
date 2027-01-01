@@ -1,11 +1,8 @@
 package com.axiotypic.studydesigner
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
@@ -17,14 +14,14 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import android.widget.Toast
 
 class MainActivity : Activity() {
+    private var graphFile: String? = null
+    private var transferred: PlanForm? = null
     private val jobs = LatestPlan(dispatch = { runOnUiThread(it) })
     private lateinit var design: Spinner
     private lateinit var uncertain: CheckBox
@@ -38,6 +35,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.plan)
+        graphFile = savedInstanceState?.getString(GRAPH_FILE)
+        transferred = savedInstanceState?.getBundle(REGRESSION_PLAN)?.plan()
         design = findViewById(R.id.design)
         uncertain = findViewById(R.id.uncertain)
         twoSided = findViewById(R.id.two_sided)
@@ -88,6 +87,20 @@ class MainActivity : Activity() {
         for (choice in listOf(uncertain, twoSided)) choice.setOnCheckedChangeListener { _, _ -> edit() }
 
         findViewById<Button>(R.id.example).setOnClickListener { populate(PlanForm(gain = "5")) }
+        findViewById<Button>(R.id.graph).setOnClickListener {
+            val sd =
+                fields
+                    .getValue(Field.SPREAD)
+                    .text
+                    .toString()
+                    .replace(',', '.')
+                    .toDoubleOrNull()
+            val request =
+                Intent(this, GraphActivity::class.java)
+                    .putExtra(GRAPH_FILE, graphFile)
+                    .putExtra(SCORE_SD, sd ?: Double.NaN)
+            startActivityForResult(request, OPEN_GRAPH)
+        }
         findViewById<Button>(R.id.counts).setOnClickListener {
             startActivity(Intent(this, SummaryActivity::class.java))
         }
@@ -95,8 +108,36 @@ class MainActivity : Activity() {
             val report = jobs.current?.report ?: return@setOnClickListener
             copy(ClipData.newHtmlText(getString(R.string.power), report.markdown, report.html))
         }
-        findViewById<Button>(R.id.show_code).setOnClickListener { jobs.current?.let(::showCode) }
+        findViewById<Button>(R.id.show_code).setOnClickListener {
+            jobs.current?.let { plan ->
+                showCode(plan.code) {
+                    jobs.current ===
+                        plan
+                }
+            }
+        }
         findViewById<Button>(R.id.licenses).setOnClickListener { showLicenses() }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(GRAPH_FILE, graphFile)
+        outState.putBundle(REGRESSION_PLAN, transferred?.bundle())
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != OPEN_GRAPH || resultCode != RESULT_OK || data == null) return
+        graphFile = data.getStringExtra(GRAPH_FILE)
+        val form = data.getBundleExtra(REGRESSION_PLAN)?.plan() ?: return
+        transferred = form
+        populate(form)
+        findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
+        design.requestFocus()
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
@@ -136,9 +177,14 @@ class MainActivity : Activity() {
                 value(Field.LEVEL),
                 value(Field.TARGET),
                 twoSided.isChecked,
+                transferred?.regression.takeIf { kind == StudyDesign.REGRESSION },
             )
         if (form == previous) return
         previous = form
+        findViewById<TextView>(R.id.regression).apply {
+            visibility = if (kind == StudyDesign.REGRESSION) View.VISIBLE else View.GONE
+            text = form.regression?.description ?: getString(R.string.regression_help)
+        }
         findViewById<TextView>(R.id.size_label).text = kind.unit
         findViewById<TextView>(R.id.spread_label).text = kind.spreadLabel
         findViewById<View>(R.id.gain_sd_group).visibility = if (uncertain.isChecked) View.VISIBLE else View.GONE
@@ -174,32 +220,10 @@ class MainActivity : Activity() {
         output.visibility = View.VISIBLE
     }
 
-    private fun showCode(plan: StudyPlan) {
-        val text =
-            TextView(this).apply {
-                typeface = Typeface.MONOSPACE
-                setTextColor(getColor(R.color.code))
-                setTextIsSelectable(true)
-                text = plan.code
-                setPadding(dp(20), dp(8), dp(20), dp(8))
-            }
-        AlertDialog
-            .Builder(this)
-            .setTitle(R.string.kotlin)
-            .setView(ScrollView(this).apply { addView(HorizontalScrollView(context).apply { addView(text) }) })
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.copy_code) { _, _ ->
-                if (plan === jobs.current) copy(ClipData.newPlainText(getString(R.string.kotlin), plan.code))
-            }.show()
-    }
-
-    private fun copy(clip: ClipData) {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-        if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
-    }
-
     override fun onDestroy() {
         jobs.close()
         super.onDestroy()
     }
 }
+
+private const val OPEN_GRAPH = 40

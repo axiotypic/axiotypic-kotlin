@@ -1,6 +1,5 @@
 package com.axiotypic.studydesigner
 
-import com.axiotypic.statistics.PlannedSize
 import com.axiotypic.statistics.PlannedSizeStatus
 import java.math.BigDecimal
 import java.math.MathContext
@@ -42,7 +41,10 @@ internal fun percent(value: Double): String =
         else -> String.format(Locale.US, "%.1f%%", 100 * value)
     }
 
-private fun PlannedSize.describe() =
+internal fun PlanInputs.displayPower(value: Double) =
+    if (regression == null) percent(value) else String.format(Locale.US, "%.2f%%", 100 * value)
+
+private fun StudySize.describe() =
     when (status) {
         PlannedSizeStatus.FOUND -> count(checkNotNull(size))
         PlannedSizeStatus.OUT_OF_REACH -> "No size"
@@ -81,7 +83,7 @@ internal fun StudyPlan.sizeTable(): Table {
     val sampled = curve.filterIndexed { i, _ -> i % maxOf(1, curve.size / 10) == 0 }
     val rows =
         (sampled + selected + curve.last()).distinctBy { it.size }.sortedBy { it.size }.map {
-            listOfNotNull(count(it.size), percent(it.power), it.assurance?.let(::percent))
+            listOfNotNull(count(it.size), inputs.displayPower(it.power), it.assurance?.let(::percent))
         }
     return Table(headings, rows)
 }
@@ -106,11 +108,19 @@ internal fun StudyPlan.detailRows(): List<Pair<String, String>> =
         add("Average exaggeration of significant estimates" to text)
     }
 
-internal fun StudyPlan.report(): Report {
-    val markdown = StringBuilder()
-    val html = StringBuilder()
+internal class ReportWriter {
+    private val markdown = StringBuilder()
+    private val html = StringBuilder()
 
-    fun String.escape() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    private fun String.markdownText() =
+        buildString {
+            for (c in this@markdownText) {
+                if (c in "\\`*_{}[]<>|~") append('\\')
+                append(c)
+            }
+        }
+
+    private fun String.escape() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     fun heading(
         level: Int,
@@ -121,7 +131,7 @@ internal fun StudyPlan.report(): Report {
     }
 
     fun paragraph(text: String) {
-        markdown.appendLine(text).appendLine()
+        markdown.appendLine(text.markdownText()).appendLine()
         html.appendLine("<p>${text.escape()}</p>")
     }
 
@@ -133,7 +143,7 @@ internal fun StudyPlan.report(): Report {
             cells: List<String>,
             tag: String,
         ) {
-            markdown.appendLine(cells.joinToString(" | ", "| ", " |") { it.replace("|", "\\|") })
+            markdown.appendLine(cells.joinToString(" | ", "| ", " |") { it.markdownText() })
             html.appendLine(cells.joinToString("", "<tr>", "</tr>") { "<$tag>${it.escape()}</$tag>" })
         }
         html.appendLine("<table><thead>")
@@ -145,38 +155,48 @@ internal fun StudyPlan.report(): Report {
         markdown.appendLine()
     }
 
-    heading(1, "Power and assurance")
-    heading(2, "Assumptions")
-    with(inputs) {
-        table(
-            listOf("Assumption", "Value"),
-            listOf(
-                listOf("Design", design.title),
-                listOf(design.unit, count(size)),
-                listOf("Expected gain", entered(gain)),
-                listOf(design.spreadLabel, entered(spread)),
-                listOf("SD of plausible gains", gainSd?.let(::entered) ?: "Fixed gain"),
-                listOf("Claim", if (twoSided) "Gain or loss (two-sided)" else "Gain only (one-sided)"),
-                listOf("Significance level", entered(level)),
-                listOf("Target", targetLabel),
-            ),
-        )
-    }
-    heading(2, "Results")
-    notice?.let(::paragraph)
-    table(listOf("Result", "Value"), (chances + targets + details).map { it.toList() })
-    for (chart in charts) {
-        heading(3, chart.title)
-        paragraph(chart.description)
-    }
-    heading(2, "Chances by size")
-    table(this.table.headings, this.table.rows)
-    return Report(markdown.toString(), html.toString())
+    fun finish() = Report(markdown.toString(), html.toString())
 }
 
-/** Generate source from typed numbers and enum names only. The example needs just axiotypic-statistics. */
+internal fun StudyPlan.report(): Report =
+    with(ReportWriter()) {
+        heading(1, "Power and assurance")
+        heading(2, "Assumptions")
+        with(inputs) {
+            table(
+                listOf("Assumption", "Value"),
+                listOf(
+                    listOf("Design", design.title),
+                    listOf(design.unit, count(size)),
+                    listOf("Expected gain", entered(gain)),
+                    listOf(design.spreadLabel, entered(spread)),
+                    listOf("SD of plausible gains", gainSd?.let(::entered) ?: "Fixed gain"),
+                    listOf("Claim", if (twoSided) "Gain or loss (two-sided)" else "Gain only (one-sided)"),
+                    listOf("Significance level", entered(level)),
+                    listOf("Target", targetLabel),
+                ),
+            )
+        }
+        inputs.regression?.let {
+            paragraph(it.description)
+            paragraph("Ratio of residual standard deviations (outcome to cause) ${entered(it.spread)}.")
+        }
+        heading(2, "Results")
+        notice?.let(::paragraph)
+        table(listOf("Result", "Value"), (chances + targets + details).map { it.toList() })
+        for (chart in charts) {
+            heading(3, chart.title)
+            paragraph(chart.description)
+        }
+        heading(2, "Chances by size")
+        table(this@report.table.headings, this@report.table.rows)
+        finish()
+    }
+
+/** Mean tests use axiotypic-statistics directly. A regression also needs the sample core and escaped names. */
 internal fun StudyPlan.exampleCode(): String =
     with(inputs) {
+        if (regression != null) return regressionCode()
         buildString {
             appendLine("import com.axiotypic.statistics.*")
             appendLine()

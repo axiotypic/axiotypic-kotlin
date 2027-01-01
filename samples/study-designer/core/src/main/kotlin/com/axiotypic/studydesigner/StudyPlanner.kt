@@ -1,7 +1,6 @@
 package com.axiotypic.studydesigner
 
 import com.axiotypic.statistics.NormalEffects
-import com.axiotypic.statistics.PlannedSize
 import com.axiotypic.statistics.PlannedTTestResult
 import java.util.concurrent.CancellationException
 import kotlin.math.floor
@@ -10,8 +9,8 @@ import kotlin.math.pow
 import kotlin.math.round
 
 internal data class Targets(
-    val power: PlannedSize,
-    val assurance: PlannedSize?,
+    val power: StudySize,
+    val assurance: StudySize?,
 )
 
 internal data class SizePoint(
@@ -30,7 +29,11 @@ class StudyPlan internal constructor(
 ) {
     val table = sizeTable()
     val notice = sizeNotice()
-    val chances = listOfNotNull("Power" to percent(result.power), assurance?.let { "Assurance" to percent(it) })
+    val chances =
+        listOfNotNull(
+            "Power" to inputs.displayPower(result.power),
+            assurance?.let { "Assurance" to percent(it) },
+        )
     val targets = targetRows()
     val details = detailRows()
     val charts = charts()
@@ -66,8 +69,9 @@ class StudyPlanner {
         val curve =
             series?.takeIf { it.first == curveKey && it.second.last().size in largest..(10 * largest) }?.second ?: run {
                 val end = niceLimit(maxOf(10.0, largest * 1.35)).toInt()
+                val start = test.minimum
                 val points =
-                    (0..79).map { 2 + round((end - 2) * (it / 79.0).pow(1.7)).toInt() }.distinct().map {
+                    (0..79).map { start + round((end - start) * (it / 79.0).pow(1.7)).toInt() }.distinct().map {
                         checkCancelled()
                         SizePoint(
                             it,

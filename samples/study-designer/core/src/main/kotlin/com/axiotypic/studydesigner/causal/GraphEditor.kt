@@ -48,6 +48,12 @@ class GraphEditor(
         current = current.copy(selection = selection)
     }
 
+    /** Keep applying a remedy, opening a file or choosing a whole set in one undo step. */
+    fun replaceStudy(inputs: CausalInputs) = commit(inputs, GraphSelection.None)
+
+    fun adjustFor(ids: List<Int>) =
+        commit(CausalInputs(graph, study.cause, study.outcome, ids, study.people, study.targetPercent))
+
     fun addVariable(): Int {
         val variable = graph.newVariable()
         change(CausalGraph(graph.variables + variable, graph.arrows), GraphSelection.Variable(variable.id))

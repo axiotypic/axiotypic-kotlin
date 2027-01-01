@@ -1,0 +1,60 @@
+package com.axiotypic.studydesigner.causal
+
+import com.axiotypic.studydesigner.PlanForm
+import com.axiotypic.studydesigner.StudyDesign
+import com.axiotypic.studydesigner.entered
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.round
+
+/** The gain in the planner is always positive, including when a lower score is the improvement. */
+data class RegressionDesign(
+    val cause: String,
+    val outcome: String,
+    val adjusted: List<String>,
+    val spread: Double,
+    val lowersOutcome: Boolean,
+) {
+    val description: String get() {
+        val direction = if (lowersOutcome) "a decrease" else "an increase"
+        val controls = if (adjusted.isEmpty()) "No adjustment." else "Adjust for ${adjusted.joinToString()}."
+        return "One standard deviation more of $cause predicts $direction in $outcome. $controls"
+    }
+}
+
+fun CausalAnalysis.toPlan(scoreSd: Double?): PlanForm? {
+    val change = effect ?: return null
+    val spread = current.spread ?: return null
+    if (!current.isValid || !spread.isFinite() || spread <= 0 || !change.isFinite() || abs(change) <= SMALLEST_EFFECT) {
+        return null
+    }
+    val points = scoreSd?.takeIf { it in 0.001..100_000.0 && it * abs(change) >= SMALLEST_EFFECT } ?: 10.0
+
+    // Match the graph page in .NET. Keep six decimals, or six significant digits for a small amount.
+    fun amount(value: Double): Double {
+        val factor = 10.0.pow((5 - floor(log10(value)).toInt()).coerceIn(6, 15))
+        return round(value * factor) / factor
+    }
+    val gain = amount(points * abs(change))
+    val graph = inputs.graph
+    return PlanForm(
+        design = StudyDesign.REGRESSION,
+        gain = entered(gain),
+        spread = entered(points),
+        gainSd = entered(maxOf(SMALLEST_EFFECT, amount(gain / 2))),
+        size = entered(checkNotNull(inputs.people)),
+        target = entered(checkNotNull(inputs.targetPercent)),
+        level = "0.025",
+        twoSided = false,
+        regression =
+            RegressionDesign(
+                graph[checkNotNull(inputs.cause)].name,
+                graph[checkNotNull(inputs.outcome)].name,
+                current.adjusted.map { graph[it].name },
+                spread,
+                change < 0,
+            ),
+    )
+}

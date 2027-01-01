@@ -2,7 +2,6 @@ package com.axiotypic.studydesigner
 
 import com.axiotypic.statistics.AlternativeHypothesis
 import com.axiotypic.statistics.NoncentralStudentT
-import com.axiotypic.statistics.PlannedTTest
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sqrt
@@ -198,7 +197,7 @@ private fun StudyPlan.plausible(
 ): Chart {
     // For a two-sided claim only the upper half of the level can count as a genuine gain.
     val level = if (inputs.twoSided) inputs.level / 2 else inputs.level
-    val test = PlannedTTest(inputs.design.test, inputs.spread, AlternativeHypothesis.GREATER, level)
+    val test = inputs.test(direction = AlternativeHypothesis.GREATER, alpha = level)
     val gains = grid(inputs.gain - 3.4 * sd, inputs.gain + 3.4 * sd, 120).toMutableList()
     if (gains.first() < 0 && 0.0 !in gains) gains.add(gains.indexOfFirst { it > 0 }, 0.0)
     val all =

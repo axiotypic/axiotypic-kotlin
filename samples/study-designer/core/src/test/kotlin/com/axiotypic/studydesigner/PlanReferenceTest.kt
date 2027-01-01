@@ -1,7 +1,12 @@
 package com.axiotypic.studydesigner
 
-import com.axiotypic.statistics.PlannedSize
+import com.axiotypic.statistics.NormalEffects
 import com.axiotypic.statistics.PlannedTTest
+import com.axiotypic.studydesigner.causal.CausalAnalyst
+import com.axiotypic.studydesigner.causal.GraphEditor
+import com.axiotypic.studydesigner.causal.GraphPage
+import com.axiotypic.studydesigner.causal.toPlan
+import com.axiotypic.studydesigner.causal.tutoringStudy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -85,7 +90,7 @@ class PlanReferenceTest {
 
                 fun size(
                     name: String,
-                    actual: PlannedSize?,
+                    actual: StudySize?,
                 ) {
                     val field = expected.getValue(name)
                     if (field == JsonNull) {
@@ -151,12 +156,26 @@ class PlanReferenceTest {
         @TempDir folder: File,
     ) {
         val plans = cases.map { it.plan() }
+        val editor = GraphEditor(tutoringStudy())
+        editor.rename(3, "A \"quote\" \\ \${gain} | <x> & µ")
+        val graph = GraphPage(CausalAnalyst().analyze(editor.inputs))
+        val report = graph.report()
+        assertTrue("&lt;x&gt; &amp;" in report.html)
+        assertTrue("\\|" in report.markdown)
+        assertTrue("85.13%" in report.markdown && "132" in report.html)
+        val form = assertNotNull(graph.analysis.toPlan(10.0))
+        val regression = StudyPlanner().plan(assertNotNull(form.inputs()))
+        val samples = listOf(graph.code() to report.markdown, regression.code to regression.report.markdown)
         val files =
-            plans.mapIndexed { i, plan ->
-                File(folder, "Plan$i.kt").apply { writeText(plan.code) }
+            (plans.map { it.code } + samples.map { it.first }).mapIndexed { i, code ->
+                File(folder, "Plan$i.kt").apply { writeText(code) }
             }
         val classpath =
-            listOf(PlannedTTest::class.java, Unit::class.java).joinToString(File.pathSeparator) {
+            listOf(
+                PlannedTTest::class.java,
+                StudyPlanner::class.java,
+                Unit::class.java,
+            ).joinToString(File.pathSeparator) {
                 File(
                     it.protectionDomain.codeSource.location
                         .toURI(),
@@ -176,7 +195,7 @@ class PlanReferenceTest {
             )
         assertEquals(ExitCode.OK, status, messages.toString())
         URLClassLoader(arrayOf(folder.toURI().toURL()), javaClass.classLoader).use { loader ->
-            plans.forEachIndexed { i, plan ->
+            fun run(i: Int): String {
                 val main = loader.loadClass("Plan${i}Kt").getMethod("main")
                 val output = ByteArrayOutputStream()
                 val original = System.out
@@ -186,14 +205,20 @@ class PlanReferenceTest {
                 } finally {
                     System.setOut(original)
                 }
+                return output.toString().trim()
+            }
+            samples.forEachIndexed { index, sample -> assertEquals(sample.second.trim(), run(plans.size + index)) }
+            plans.forEachIndexed { i, plan ->
+                val input = plan.inputs
+                val test = PlannedTTest(input.design.test, input.spread, input.alternative, input.level)
                 val expected =
                     listOfNotNull(
                         plan.result,
-                        plan.sizes.power,
+                        test.findSize(input.target, input.gain),
                         plan.assurance ?: plan.smallestGain,
-                        plan.sizes.assurance,
+                        input.gainSd?.let { test.findSize(input.target, NormalEffects(input.gain, it)) },
                     ).map { it.toString() }
-                assertEquals(expected, output.toString().trim().lines(), cases[i].text("name"))
+                assertEquals(expected, run(i).lines(), cases[i].text("name"))
             }
         }
     }
