@@ -25,13 +25,50 @@ line.predict(3.0) // 4.75
 
 An interval has a confidence level of 0.95, unless you pass another one.
 
-## Power of a t test
+## Plan a t test
 
 Suppose a study compares two independent groups of 64 people. The scores in each group follow a normal distribution
 with a standard deviation of 10. If the treatment raises the mean by 5, how often will the study detect the increase?
 
-First find the cutoff for a one-sided test. If the treatment has no effect, the t statistic exceeds this cutoff in
-2.5% of studies. Then find the probability of crossing it when the true gain is 5. This probability is the power.
+Use a one-sided test at 0.025. If the treatment has no effect, the test will declare an increase in 2.5% of studies.
+**Power** is the chance of a significant result at a fixed true gain. **Assurance** allows the gain to vary.
+It counts a study as a success only if the gain is real and the test detects it.
+
+```kotlin
+import com.axiotypic.statistics.AlternativeHypothesis
+import com.axiotypic.statistics.NormalEffects
+import com.axiotypic.statistics.PlannedTTest
+import com.axiotypic.statistics.TTestDesign
+
+val test = PlannedTTest(TTestDesign.TWO_SAMPLE, 10.0, AlternativeHypothesis.GREATER, 0.025)
+val gains = NormalEffects(mean = 5.0, standardDeviation = 3.0)
+test.power(size = 64, effect = 5.0) // 0.8014586234
+test.assurance(size = 64, effects = gains) // 0.6668610062
+test.findSize(target = 0.8, effect = 5.0).size // 64 per group
+test.findSize(target = 0.8, effects = gains).size // 148 per group
+test.findEffect(size = 64, target = 0.8) // about 4.99 points
+```
+
+The standard deviation of 10 describes differences between people. The 3 describes uncertainty about the true
+gain. With this normal distribution, about 4.78% of plausible differences are losses. Even a study that detected
+every real gain could succeed only about 95.22% of the time.
+
+`findSize` returns the first size that reaches the target. A target of 98% assurance gives `OUT_OF_REACH`.
+A target of 95.2% is below the ceiling but needs more than the default limit of 1,000,000 people per group.
+That gives `LARGEST_SIZE_TOO_SMALL`. In both cases `size` is null and `probability` gives the chance at the limit.
+Use a target above the test level for power and above zero for assurance. Both must be below one.
+
+- `ONE_SAMPLE` compares a group mean with a fixed value. For `PAIRED`, use the standard deviation of the changes
+  and count pairs. `TWO_SAMPLE` assumes equal group sizes and a common variance. The minimum size is two.
+- `LESS` looks for a decrease. Use a negative effect for a true decrease. `TWO_SIDED` counts either direction
+  for power. For assurance it counts only real, significant increases and uses half the level on that side.
+- `test.result(64, 5.0)` also gives the standard error, degrees of freedom and cutoff in points for the assumed
+  spread. Among significant estimates, `wrongSignRate` is the share with the wrong sign. `exaggeration` is their
+  mean absolute size divided by the size of the true difference. Both are NaN for a true difference of zero.
+
+### How power works
+
+Find the cutoff for a one-sided test, then find the probability of crossing it when the true gain is 5.
 
 ```kotlin
 import com.axiotypic.statistics.NoncentralStudentT
@@ -136,11 +173,16 @@ most results, 5e-12 for growth rates, and a relative error of 2e-11 for p-values
 The noncentral t tests use the same limits as .NET for each point. The limits allow for rounding the argument
 and the noncentrality, which can have a large effect on a small probability.
 
+The Study Designer tests read the limits in `study-designer-plans.json`. They check the first size that works
+and the probability at one fewer person per group or one fewer pair. Sizes and search outcomes must agree exactly.
+
 In sample summaries, sums and products are exact, and only the result is rounded. This is slower than simple
 arithmetic, but 10,000 values take only about 3 ms on a desktop computer.
 
 ## Differences from .NET
 
+- `PlannedTTest` supports normally distributed effects for assurance. For a two-sided test it applies Study
+  Designer's rule for gains directly. The .NET sample makes a separate one-sided test at half the level.
 - Every number becomes a `Double` first. .NET adds whole numbers and decimals exactly, which matters above 2^53.
 - `quantile` has only the default method of .NET, which interpolates between two values.
 - The Wilson interval is the only one for a rate. The other two of .NET are poor for small samples or need both
