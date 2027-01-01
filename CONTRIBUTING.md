@@ -44,6 +44,9 @@ It runs two checks:
   fails for anything else.
 - **An app that R8 has shrunk.** `AppTest.kt` uses the libraries as an app does.
 
+The [Study Designer sampling experiment](samples/study-designer/benchmark/README.md) uses a separate build of the
+test app. Run it by hand to measure the time and memory a phone needs for simulated studies.
+
 ## Rules
 
 - **Public API.** `<library>/api/<library>.api` records what a library exports. After a change, run
