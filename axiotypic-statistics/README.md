@@ -25,6 +25,37 @@ line.predict(3.0) // 4.75
 
 An interval has a confidence level of 0.95, unless you pass another one.
 
+## Power of a t test
+
+Suppose a study compares two independent groups of 64 people. The scores in each group follow a normal distribution
+with a standard deviation of 10. If the treatment raises the mean by 5, how often will the study detect the increase?
+
+First find the cutoff for a one-sided test. If the treatment has no effect, the t statistic exceeds this cutoff in
+2.5% of studies. Then find the probability of crossing it when the true gain is 5. This probability is the power.
+
+```kotlin
+import com.axiotypic.statistics.NoncentralStudentT
+import kotlin.math.sqrt
+
+val df = 2.0 * (64 - 1)
+val cutoff = NoncentralStudentT(df, 0.0).upperQuantile(0.025)
+val standardError = 10 * sqrt(2.0 / 64)
+val statistic = NoncentralStudentT(df, noncentrality = 5 / standardError)
+val power = statistic.upperProbability(cutoff) // about 80.15%
+```
+
+Each group contributes 63 degrees of freedom because the test estimates its mean. The noncentrality is the true
+gain in units of the standard error. With zero gain the statistic follows the usual Student's t distribution.
+For a two-sided test at 5%, add `statistic.cumulativeProbability(-cutoff)` to count results in the other direction.
+
+`NoncentralStudentT` accepts 0.01 to 1e15 degrees of freedom, including fractions, and a noncentrality from
+-1e15 to 1e15. `quantile` takes the probability below a value and `upperQuantile` takes the probability above it.
+Both accept 0 to 1, with infinite answers at the ends. An invalid parameter or a probability outside this range
+causes an `IllegalArgumentException`. Passing NaN to a method gives NaN.
+
+Use `upperProbability` for a small upper tail. Subtracting the lower probability from one can lose the whole answer.
+Use `logDensity` for the natural logarithm of the density, even where `density` rounds to zero.
+
 ## Growth of a running total
 
 `GrowthRate` estimates how fast a running total grows, such as the number of words that a child knows. Give it the gain
@@ -102,8 +133,11 @@ An estimate that a sample is too small for is NaN too, such as the standard devi
 The tests use the reference values of axiotypic-dotnet, from NumPy, SciPy, R and NIST, with the same limits: 1e-12 for
 most results, 5e-12 for growth rates, and a relative error of 2e-11 for p-values.
 
-Sums and products are exact, and only the result is rounded. This is slower than simple arithmetic, but 10,000 values
-take only about 3 ms on a desktop computer.
+The noncentral t tests use the same limits as .NET for each point. The limits allow for rounding the argument
+and the noncentrality, which can have a large effect on a small probability.
+
+In sample summaries, sums and products are exact, and only the result is rounded. This is slower than simple
+arithmetic, but 10,000 values take only about 3 ms on a desktop computer.
 
 ## Differences from .NET
 
@@ -131,8 +165,9 @@ reference values of axiotypic-dotnet, to a relative error of 1e-12. Version 1.3 
 | Student's t with less than 1 degree of freedom, beyond about 1e154 | Wrong: a tail is zero, and a quantile stops there |
 | The log density of an argument of 1e150 or more, or below 1e-300 | Often infinite |
 
-Only the first one affects this library, for a line through 100,000 points or as many gains. For 1 degree of freedom, it
-has its own formulas.
+Only the first case affects the intervals and p-values above, for a line through 100,000 points or as many gains.
+The library has its own formulas for 1 degree of freedom. `NoncentralStudentT` uses the normal and chi-squared
+distributions from Commons and computes small tails separately where Commons loses precision.
 
 The [decision to use it](https://github.com/axiotypic/axiotypic-kotlin/issues/6) has the full results.
 
@@ -143,7 +178,7 @@ R8 needs no extra rules. This is what the library added to the download of a sma
 | What the app used | Added |
 | --- | --- |
 | `describe` and `quantile` | 4 KB |
-| Every method | 27 KB |
+| All methods available before `NoncentralStudentT` | 27 KB |
 
 ## License of Apache Commons
 

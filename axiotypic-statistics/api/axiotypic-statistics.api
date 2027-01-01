@@ -106,3 +106,15 @@ public final class com/axiotypic/statistics/LinearRegression$Companion {
 	public static synthetic fun fit$default (Lcom/axiotypic/statistics/LinearRegression$Companion;Ljava/util/List;Ljava/util/List;ZILjava/lang/Object;)Lcom/axiotypic/statistics/LinearRegression;
 }
 
+public final class com/axiotypic/statistics/NoncentralStudentT {
+	public fun <init> (DD)V
+	public final fun cumulativeProbability (D)D
+	public final fun density (D)D
+	public final fun getDegreesOfFreedom ()D
+	public final fun getNoncentrality ()D
+	public final fun logDensity (D)D
+	public final fun quantile (D)D
+	public final fun upperProbability (D)D
+	public final fun upperQuantile (D)D
+}
+
