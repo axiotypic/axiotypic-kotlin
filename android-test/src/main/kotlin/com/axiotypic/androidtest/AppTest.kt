@@ -3,6 +3,8 @@ package com.axiotypic.androidtest
 import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
+import com.axiotypic.causal.DagBuilder
+import com.axiotypic.causal.Dagitty
 import com.axiotypic.dataframes.DataFrame
 import com.axiotypic.dataframes.DataType
 import com.axiotypic.statistics.AlternativeHypothesis
@@ -33,11 +35,46 @@ class AppTest : Instrumentation() {
     override fun onStart() {
         val problem =
             runCatching {
+                useCausalGraph()
                 useDataFrames()
                 useStatistics()
             }.exceptionOrNull()
         val result = Bundle().apply { putString("result", problem?.stackTraceToString() ?: "passed") }
         finish(if (problem == null) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
+    }
+
+    private fun useCausalGraph() {
+        val builder = DagBuilder()
+        val cause = builder.observed("tutoring")
+        val outcome = builder.observed("score")
+        check(builder.arrow(cause, outcome).build().canReach(cause, outcome))
+
+        val document = Dagitty.read("dag { X [e] Y [o] U [latent] U -> {X Y} }")
+        val graph = document.graph
+        val path = graph.simplePaths(document.treatments.single(), document.outcomes.single(), 1).single()
+        check(path[1] === graph["U"] && path[1].isLatent)
+        val hidden = graph.totalEffect(graph["X"], graph["Y"])
+        check(!hidden.hasAdjustmentSet())
+        check(hidden.findAdjustmentSet() == null)
+        check(
+            hidden
+                .checkAdjustment()
+                .diagnostics
+                .single { !it.isAdvisory }
+                .path == path,
+        )
+
+        val observed = Dagitty.read("dag { X -> Y U -> { X Y } X -> M -> Y }").graph
+        val question = observed.totalEffect(observed["X"], observed["Y"])
+        check(question.minimalAdjustmentSets(1).sets.single() == listOf(observed["U"]))
+        check(question.optimalAdjustmentSet() == listOf(observed["U"]))
+        check(
+            observed
+                .impliedIndependencies(1)
+                .statements
+                .single()
+                .given == listOf(observed["X"]),
+        )
     }
 
     private fun useDataFrames() {

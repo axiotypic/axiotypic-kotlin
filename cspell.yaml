@@ -28,19 +28,45 @@ overrides:
     ignoreRegExpList:
       # Unsigned hexadecimal constants for the generator.
       - /\b0x[0-9a-f_]+uL?\b/g
+  - filename: ['axiotypic-causal/**/*.kt', 'cspell.yaml']
+    words:
+      - disjointness
+      - Liśkiewicz
+      - Textor
+      - Zander
+  - filename: ['**/*.md', 'cspell.yaml']
+    words:
+      - nonblank
+      - println
   - filename: AGENTS.md
     ignoreRegExpList:
       # The block copied from axiotypic/standards
       - /<!-- BEGIN [\s\S]*<!-- END /g
+  - filename: ['.github/workflows/ci.yml', 'cspell.yaml']
+    # Android shell commands used to start and inspect the sample.
+    words:
+      - keyevent
+      - keyguard
+      - uiautomator
+      - wakeup
+  - filename: ['samples/study-designer/core/**/*.kt', 'cspell.yaml']
+    words:
+      - dotless
+    ignoreRegExpList:
+      # A Unicode escape in a Kotlin or JSON string.
+      - /\\u[0-9a-fA-F]{4}/g
 words:
   - androidtest
   - atanh
   - avdmanager
   - axiotypic
+  - borderless
   - cmdline
   - codehaus
+  - dagitty
   - dataframes
   - datetimeoffset
+  - focusable
   - foojay
   - frankbuckley
   - getprop
@@ -51,9 +77,11 @@ words:
   - nonpositive
   - objectweb
   - Philox
+  - println
   - Remapper
   - sdkmanager
   - significand
+  - studydesigner
   - swiftshader
   - Temme
   - temurin
