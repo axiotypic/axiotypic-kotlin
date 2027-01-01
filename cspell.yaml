@@ -54,6 +54,7 @@ overrides:
       - /\\u[0-9a-fA-F]{4}/g
 words:
   - androidtest
+  - ARGB
   - atanh
   - avdmanager
   - axiotypic
@@ -70,6 +71,7 @@ words:
   - getprop
   - Kronrod
   - Lentz
+  - logcat
   - noncentrality
   - nonpositive
   - objectweb
@@ -78,6 +80,7 @@ words:
   - sdk_gphone16k_arm64
   - sdkmanager
   - significand
+  - stdlib
   - studydesigner
   - swiftshader
   - Temme
