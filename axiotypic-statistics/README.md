@@ -164,6 +164,8 @@ The standard deviation of the scores must be positive and finite.
 For an uncertain gain, pass a positive, finite `gainStandardDeviation`. The study draws its true gain once
 from a normal distribution centered on `gain`. Omit this argument for a fixed gain, including zero.
 Give the analysis the scores and `analysisSeed`. Use `trueGain` later to check what the analysis found.
+At extreme spreads, `trueGain` can overflow to infinity even when a score is finite. In that case the library
+uses the original draw to calculate each score.
 
 ### Repeat a study
 

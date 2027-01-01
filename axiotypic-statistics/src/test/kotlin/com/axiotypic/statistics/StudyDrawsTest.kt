@@ -12,6 +12,24 @@ import kotlin.test.assertTrue
 
 class StudyDrawsTest {
     @Test
+    fun `a gain outside the range of Double can still produce finite scores`() {
+        val z = StudyDraws.oneGroup(0uL, 4, 0, 0.0, 1.0).changed
+        val spread = 1.2e308
+        val gain = BigDecimal(spread) * BigDecimal(z[0])
+        val one = StudyDraws.oneGroup(0uL, 4, 0, 0.0, spread, spread)
+        assertEquals(Double.NEGATIVE_INFINITY, one.trueGain)
+        val expected = (gain + BigDecimal(spread) * BigDecimal(z[1])).toDouble()
+        assertTrue(expected.isFinite())
+        assertEquals(expected, one.changed.first())
+
+        val two = StudyDraws.twoGroups(0uL, 4, 0, 0.0, 1.0, spread)
+        val half = (gain / BigDecimal(2)).toDouble()
+        assertTrue(half.isFinite())
+        assertTrue(two.usual!!.all { it == -half })
+        assertTrue(two.changed.all { it == half })
+    }
+
+    @Test
     fun `multiplying a normal draw can overflow before adding the mean brings it back into range`() {
         val z = StudyDraws.oneGroup(0uL, 4, 0, 0.0, 1.0).changed.first()
         val mean = 1e308
