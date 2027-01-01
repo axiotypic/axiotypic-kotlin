@@ -12,8 +12,8 @@ import kotlin.math.tan
 /**
  * A range of values that are compatible with the data.
  *
- * With a level of 0.95, 95% of the intervals from many samples would contain the true value, if the assumptions of the
- * method hold. It is not a range for single observations.
+ * A level of 0.95 means the method aims to cover the true value in 95% of repeated samples under its assumptions.
+ * The actual share can differ for approximate methods such as [wilsonInterval].
  */
 public data class ConfidenceInterval(
     val lower: Double,

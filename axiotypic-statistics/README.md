@@ -66,6 +66,10 @@ Use a target above the test level for power and above zero for assurance. Both m
   spread. Among significant estimates, `wrongSignRate` is the share with the wrong sign. `exaggeration` is their
   mean absolute size divided by the size of the true difference. Both are NaN for a true difference of zero.
 
+The planner limits the true difference in standard errors to the range from -1e15 to 1e15. When the difference
+falls outside this range and points against a one-sided test, `exaggeration` gives the value at the nearer limit.
+The actual ratio can be much smaller.
+
 ### How power works
 
 Find the cutoff for a one-sided test, then find the probability of crossing it when the true gain is 5.
@@ -130,7 +134,7 @@ The rate is an average over the whole period, so it does not show whether the gr
 | The mean and the standard deviation | A few values are far from the rest. The median and the quartiles change much less. |
 | Skewness and kurtosis | The sample is small, because one or two values decide them |
 | `quantile` | The sample is too small for the share. The 99th percentile of 20 values is close to the largest one. |
-| `wilsonInterval` | The trials depend on each other, such as repeated answers to one question. The interval is then too narrow. It is also not for a count in a period of time, such as words in an hour. |
+| `wilsonInterval` | The trials depend on each other. For example, positive correlation between repeated answers can make the interval too narrow. Use a different method for counts over time, such as words in an hour. |
 | `LinearRegression` | The points are not independent, do not follow a straight line, or scatter more in one part than in another |
 | `GrowthRate` | The gains add up to only a few. [For 24 steady gains](https://github.com/axiotypic/axiotypic-dotnet/blob/main/numerics/src/Axiotypic.Statistics/README.md#what-the-interval-allows-for) that add up to 3 on average, a 95% interval contains the true rate 85% of the time. Uneven gains need a larger sum. |
 
@@ -146,19 +150,21 @@ the other. One point that is far from the rest can decide its slope.
 
 ## Missing values
 
-A value is missing if it is `null` or NaN. As in .NET, one missing value makes every estimate NaN, so that you notice
-it. Only the `count` and the `degreesOfFreedom` are still numbers.
+A value is missing if it is `null` or NaN. As in .NET, one missing value makes every sample or regression estimate NaN.
+You still get the `count` or the `degreesOfFreedom`. A fixed intercept stays zero.
 
-If the reason that values are missing has nothing to do with what they would have been, you can leave them out:
+If the chance of a missing value is independent of the data, you can omit it. For regression, drop the whole
+pair if either value is missing. For lists of nullable `Double` values, use the same check for both methods.
 
 ```kotlin
-scores.filterNotNull().describe()
+fun present(value: Double?) = value != null && !value.isNaN()
 
-val points = x.zip(y).filter { (a, b) -> a != null && b != null }
+scores.filter(::present).describe()
+
+require(x.size == y.size)
+val points = x.zip(y).filter { (a, b) -> present(a) && present(b) }
 LinearRegression.fit(points.map { it.first }, points.map { it.second })
 ```
-
-This does not leave out NaN. If your numbers can have it, filter with `isNaN()` too.
 
 `GrowthRate` takes no missing values. Leave out a visit without a total before you work out the gains, so that the next
 gain covers the whole time since the visit before.
