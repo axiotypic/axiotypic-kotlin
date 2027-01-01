@@ -14,6 +14,7 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlin.compiler)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -24,4 +25,5 @@ tasks.test {
             include("linear_algebra.json", "study-designer-*.json")
         }
     inputs.files(cases).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("study.plans", rootProject.file("test-data/axiotypic-dotnet/study-designer-plans.json").absolutePath)
 }

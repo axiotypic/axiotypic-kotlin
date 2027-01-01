@@ -89,7 +89,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - run: ./gradlew -p android-test assembleDebug assembleRelease --console=plain
-      - run: ./gradlew -p samples/study-designer/app assembleDebug assembleRelease --console=plain
+      - run: ./gradlew -p samples/study-designer/app assembleDebug assembleDebugAndroidTest assembleRelease --console=plain
 
       - name: Start an emulator
         env:
@@ -114,6 +114,24 @@ jobs:
 
       - run: ./gradlew -p android-test testOnAndroid --console=plain
 
+      - name: Check Study Designer on a narrow screen
+        run: |
+          apk=samples/study-designer/app/build/outputs/apk
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" install "$apk/debug/study-designer-debug.apk"
+          "$adb" install "$apk/androidTest/debug/study-designer-debug-androidTest.apk"
+          "$adb" shell input keyevent KEYCODE_WAKEUP
+          "$adb" shell wm dismiss-keyguard
+          "$adb" shell wm density 160
+          "$adb" shell wm size 320x640
+          package=com.axiotypic.studydesigner
+          "$adb" shell am instrument -w "$package.test/$package.PlanTest" | tee "$RUNNER_TEMP/plan.log"
+          grep -Fq "INSTRUMENTATION_RESULT: result=passed" "$RUNNER_TEMP/plan.log"
+          "$adb" uninstall "$package.test"
+          "$adb" uninstall "$package"
+          "$adb" shell wm size reset
+          "$adb" shell wm density reset
+
       - name: Launch Study Designer after R8 shrinks it
         run: |
           apk=samples/study-designer/app/build/outputs/apk/release/study-designer-release.apk
@@ -126,7 +144,7 @@ jobs:
           "$adb" shell am start -W -n com.axiotypic.studydesigner/.MainActivity
           "$adb" shell uiautomator dump /data/local/tmp/study.xml
           "$adb" exec-out cat /data/local/tmp/study.xml > "$RUNNER_TEMP/study.xml"
-          grep -Fq 'text="160 of 200"' "$RUNNER_TEMP/study.xml"
+          grep -Fq 'text="Power and assurance"' "$RUNNER_TEMP/study.xml"
 
   # The one check that a pull request needs, so that the jobs above can change without a change to the ruleset.
   ci-required:

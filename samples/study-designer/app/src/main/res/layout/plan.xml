@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:fillViewport="true">
+    <LinearLayout
+        style="@style/Column"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="32dp">
+        <LinearLayout style="@style/Row">
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:drawableStart="@drawable/study"
+                android:drawablePadding="10dp"
+                android:gravity="center_vertical"
+                android:text="@string/app_name"
+                android:textSize="18sp" />
+            <Button android:id="@+id/counts" style="@style/Action" android:text="@string/counts" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Label"
+            android:layout_marginTop="12dp"
+            android:accessibilityHeading="true"
+            android:text="@string/power"
+            android:textSize="27sp" />
+        <LinearLayout style="@style/Row" android:layout_marginTop="6dp">
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:labelFor="@+id/design"
+                android:text="@string/design" />
+            <Button android:id="@+id/example" style="@style/Action" android:text="@string/try_example" />
+        </LinearLayout>
+        <Spinner
+            android:id="@id/design"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:spinnerMode="dropdown" />
+        <LinearLayout style="@style/Row">
+            <LinearLayout style="@style/Half">
+                <TextView style="@style/Prompt" android:labelFor="@+id/gain" android:text="@string/gain" />
+                <EditText android:id="@id/gain" style="@style/NumberField" android:importantForAutofill="no" />
+            </LinearLayout>
+            <LinearLayout style="@style/Half" android:layout_marginStart="12dp">
+                <TextView android:id="@+id/size_label" style="@style/Prompt"
+                    android:labelFor="@+id/size" android:text="@string/people_per_group" />
+                <EditText android:id="@id/size" style="@style/NumberField" android:importantForAutofill="no" android:inputType="number" />
+            </LinearLayout>
+        </LinearLayout>
+        <CheckBox
+            android:id="@+id/uncertain"
+            style="@style/Choice"
+            android:layout_marginTop="8dp"
+            android:text="@string/uncertain" />
+        <LinearLayout style="@style/Row">
+            <LinearLayout style="@style/Half">
+                <TextView android:id="@+id/spread_label" style="@style/Prompt"
+                    android:labelFor="@+id/spread" android:text="@string/sd_scores" />
+                <EditText android:id="@id/spread" style="@style/NumberField" android:importantForAutofill="no" />
+            </LinearLayout>
+            <LinearLayout style="@style/Half" android:layout_marginStart="12dp" android:id="@+id/gain_sd_group">
+                <TextView style="@style/Prompt" android:labelFor="@+id/gain_sd" android:text="@string/gain_sd" />
+                <EditText android:id="@id/gain_sd" style="@style/NumberField" android:importantForAutofill="no" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView style="@style/Body" android:layout_marginTop="8dp" android:text="@string/explain_sd" android:textSize="14sp" />
+        <CheckBox android:id="@+id/two_sided" style="@style/Choice" android:text="@string/two_sided" />
+        <LinearLayout style="@style/Row">
+            <LinearLayout style="@style/Half">
+                <TextView style="@style/Prompt" android:labelFor="@+id/level" android:text="@string/level" />
+                <EditText android:id="@id/level" style="@style/NumberField" android:importantForAutofill="no" />
+            </LinearLayout>
+            <LinearLayout style="@style/Half" android:layout_marginStart="12dp">
+                <TextView style="@style/Prompt" android:labelFor="@+id/target" android:text="@string/target" />
+                <EditText android:id="@id/target" style="@style/NumberField" android:importantForAutofill="no" android:imeOptions="actionDone" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/status"
+            style="@style/Label"
+            android:layout_marginTop="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="#80420D" />
+        <LinearLayout android:id="@+id/output" style="@style/Column" android:visibility="gone">
+            <LinearLayout
+                android:id="@+id/summary"
+                style="@style/Column"
+                android:layout_marginTop="16dp"
+                android:padding="18dp"
+                android:background="@drawable/result" />
+            <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                <Button android:id="@+id/copy" style="@style/Action" android:text="@string/copy"
+                    android:layout_width="0dp" android:layout_weight="1" />
+                <Button android:id="@+id/show_code" style="@style/Action" android:text="@string/show_code"
+                    android:layout_width="0dp" android:layout_weight="1" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/plots" style="@style/Column" />
+        </LinearLayout>
+        <Button android:id="@+id/licenses" style="@style/Action" android:layout_marginTop="16dp" android:text="@string/licenses" />
+    </LinearLayout>
+</ScrollView>

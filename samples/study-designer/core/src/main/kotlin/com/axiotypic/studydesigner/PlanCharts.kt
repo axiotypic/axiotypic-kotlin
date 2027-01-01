@@ -1,0 +1,253 @@
+package com.axiotypic.studydesigner
+
+import com.axiotypic.statistics.AlternativeHypothesis
+import com.axiotypic.statistics.NoncentralStudentT
+import com.axiotypic.statistics.PlannedTTest
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sqrt
+
+data class Point(
+    val x: Double,
+    val y: Double,
+)
+
+enum class Ink { POWER, SUCCESS, MUTED }
+
+data class Line(
+    val label: String,
+    val ink: Ink,
+    val points: List<Point>,
+    val fill: Boolean = false,
+    val marker: Point? = null,
+)
+
+data class Chart(
+    val title: String,
+    val description: String,
+    val axis: String,
+    val lines: List<Line>,
+    val verticals: List<Double> = emptyList(),
+    val target: Double? = null,
+    val ceiling: Double? = null,
+    val shadeTails: Boolean = false,
+    val counts: Boolean = false,
+) {
+    val first =
+        if (counts) {
+            0.0
+        } else {
+            minOf(
+                lines.minOf { it.points.first().x },
+                verticals.minOrNull() ?: Double.MAX_VALUE,
+            )
+        }
+    val last = maxOf(lines.maxOf { it.points.last().x }, verticals.maxOrNull() ?: -Double.MAX_VALUE)
+    val highest = if (target == null) lines.maxOf { line -> line.points.maxOf { it.y } } else 1.0
+
+    // Do not label fractional people or pairs. On a small range include zero when it lies near a tick.
+    private val positions =
+        grid(first, last, 4)
+            .map {
+                when {
+                    counts -> kotlin.math.round(it)
+                    first < 0 && last > 0 && kotlin.math.abs(it) < (last - first) / 12 -> 0.0
+                    else -> it
+                }
+            }.distinct()
+
+    // Narrow distributions far from zero need more digits to distinguish adjacent labels.
+    val ticks =
+        positions.map {
+            val label =
+                when {
+                    counts -> it.toInt().toString()
+                    rounded(first) == rounded(last) -> entered(it)
+                    else -> rounded(it)
+                }
+            PointLabel(it, label)
+        }
+}
+
+data class PointLabel(
+    val value: Double,
+    val text: String,
+)
+
+internal fun StudyPlan.charts() =
+    buildList {
+        add(estimates())
+        add(bySize())
+        if (inputs.gainSd != null && assurance != null) add(plausible(inputs.gainSd, assurance))
+        add(sensitivity())
+    }
+
+private fun grid(
+    first: Double,
+    last: Double,
+    intervals: Int,
+) = (0..intervals).map { if (it == intervals) last else first + (last - first) * it / intervals }
+
+private fun StudyPlan.estimates(): Chart {
+    val limit = result.criticalEstimate
+    val cuts = if (inputs.twoSided) listOf(-limit, limit) else listOf(limit)
+
+    fun density(gain: Double): List<Point> {
+        val error = result.standardError
+        val t = NoncentralStudentT(result.degreesOfFreedom, gain / error)
+        // Find the mode and trim each tail where the curve falls below 0.1% of its peak.
+        var low = 0.0
+        var high = t.noncentrality
+        repeat(40) {
+            checkCancelled()
+            val third = (high - low) / 3
+            if (t.density(low + third) < t.density(high - third)) low += third else high -= third
+        }
+        val peak = (low + high) / 2
+        val cutoff = t.density(peak) * 0.001
+
+        fun end(side: Int): Double {
+            var near = 0.0
+            var far = 1.0
+            while (t.density(peak + side * far) > cutoff) {
+                checkCancelled()
+                near = far
+                far *= 2
+            }
+            repeat(20) {
+                val middle = (near + far) / 2
+                if (t.density(peak + side * middle) > cutoff) near = middle else far = middle
+            }
+            return (peak + side * far) * error
+        }
+        val start = end(-1)
+        val finish = end(1)
+        val x = grid(start, finish, 240) + cuts.filter { it in start..finish }
+        return x.sorted().map {
+            checkCancelled()
+            Point(it, t.density(it / error) / error)
+        }
+    }
+    val loss = if (inputs.twoSided) " A loss counts below -${rounded(limit)}." else ""
+    val wrong = result.power * result.wrongSignRate
+    val chances =
+        if (inputs.twoSided) {
+            "At the expected gain, ${percent(
+                result.power - wrong,
+            )} of studies find a gain and ${percent(wrong)} a loss."
+        } else {
+            "At the expected gain, ${percent(result.power)} of studies find a gain."
+        }
+    return Chart(
+        "What one study might estimate",
+        "Estimates above ${rounded(limit)} points count as a gain.$loss $chances " +
+            "With no true gain, ${percent(inputs.level)} of results are significant. " +
+            "Shading marks significant results after scaling estimates to the planned spread.",
+        "Scaled estimate (points)",
+        listOf(
+            Line("No gain", Ink.MUTED, density(0.0)),
+            Line("Gain of ${entered(inputs.gain)}", Ink.POWER, density(inputs.gain)),
+        ),
+        verticals = cuts,
+        shadeTails = true,
+    )
+}
+
+private fun StudyPlan.bySize(): Chart {
+    val x = inputs.size.toDouble()
+    val lines =
+        buildList {
+            add(
+                Line(
+                    "Power",
+                    Ink.POWER,
+                    curve.map { Point(it.size.toDouble(), it.power) },
+                    marker = Point(x, result.power),
+                ),
+            )
+            if (assurance != null) {
+                add(
+                    Line(
+                        "Assurance",
+                        Ink.SUCCESS,
+                        curve.map { Point(it.size.toDouble(), checkNotNull(it.assurance)) },
+                        marker = Point(x, assurance),
+                    ),
+                )
+            }
+        }
+    val chance = assurance?.let { " Assurance is ${percent(it)}." } ?: ""
+    val ceiling = sizes.assurance?.ceiling
+    return Chart(
+        if (assurance == null) "Power by size" else "Power and assurance by size",
+        "At ${inputs.countLabel}, power is ${percent(result.power)}.$chance " +
+            "The dashed line marks the ${inputs.targetLabel} target." +
+            (ceiling?.let { " The dotted line shows the assurance ceiling of ${percent(it)}." } ?: ""),
+        inputs.design.unit,
+        lines,
+        verticals = listOf(x),
+        target = inputs.target,
+        ceiling = ceiling,
+        counts = true,
+    )
+}
+
+private fun StudyPlan.plausible(
+    sd: Double,
+    probability: Double,
+): Chart {
+    // For a two-sided claim only the upper half of the level can count as a genuine gain.
+    val level = if (inputs.twoSided) inputs.level / 2 else inputs.level
+    val test = PlannedTTest(inputs.design.test, inputs.spread, AlternativeHypothesis.GREATER, level)
+    val gains = grid(inputs.gain - 3.4 * sd, inputs.gain + 3.4 * sd, 120).toMutableList()
+    if (gains.first() < 0 && 0.0 !in gains) gains.add(gains.indexOfFirst { it > 0 }, 0.0)
+    val all =
+        gains.map {
+            val z = (it - inputs.gain) / sd
+            Point(it, exp(-z * z / 2) / (sd * sqrt(2 * PI)))
+        }
+    val found =
+        all.map {
+            checkCancelled()
+            Point(it.x, if (it.x <= 0) 0.0 else it.y * test.power(inputs.size, it.x))
+        }
+    return Chart(
+        "Which plausible gains the study would find",
+        "The study finds a real gain in ${percent(probability)} of studies. Small gains are easier to miss. " +
+            "Zero and negative gains never count as successes.",
+        "True gain (points)",
+        listOf(
+            Line("All plausible gains", Ink.MUTED, all, fill = true),
+            Line("Found", Ink.SUCCESS, found, fill = true),
+        ),
+        verticals = if (gains.first() < 0) listOf(0.0) else emptyList(),
+    )
+}
+
+private fun StudyPlan.sensitivity(): Chart {
+    val larger = inputs.test(1.2 * inputs.spread)
+    val limit = niceLimit(maxOf(1.4 * inputs.gain, 1.5 * larger.findEffect(inputs.size, 0.95)))
+    val gains = grid(0.0, limit, 60)
+
+    fun line(
+        sd: Double,
+        ink: Ink,
+    ): Line {
+        val test = inputs.test(sd)
+        val points =
+            gains.map {
+                checkCancelled()
+                Point(it, test.power(inputs.size, it))
+            }
+        return Line("SD ${rounded(sd)}", ink, points, marker = Point(inputs.gain, test.power(inputs.size, inputs.gain)))
+    }
+    val noisier = line(1.2 * inputs.spread, Ink.MUTED)
+    return Chart(
+        "If the gain or spread changes",
+        "With a 20% larger standard deviation, power at the expected gain changes from ${percent(result.power)} " +
+            "to ${percent(checkNotNull(noisier.marker).y)}. The markers show the expected gain.",
+        "True gain (points)",
+        listOf(line(0.8 * inputs.spread, Ink.SUCCESS), line(inputs.spread, Ink.POWER), noisier),
+        target = inputs.target,
+    )
+}
