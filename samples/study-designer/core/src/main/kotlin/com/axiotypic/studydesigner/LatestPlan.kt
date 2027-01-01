@@ -9,18 +9,23 @@ import java.util.concurrent.Future
  * Check the revision on the UI thread too, since an old answer may already be waiting in its queue.
  */
 class LatestPlan(
+    dispatch: (() -> Unit) -> Unit,
+    calculate: (PlanInputs) -> StudyPlan = StudyPlanner()::plan,
+) : LatestCalculation<PlanInputs, StudyPlan>(dispatch, calculate)
+
+open class LatestCalculation<I, O>(
     private val dispatch: (() -> Unit) -> Unit,
-    private val calculate: (PlanInputs) -> StudyPlan = StudyPlanner()::plan,
+    private val calculate: (I) -> O,
 ) : AutoCloseable {
     private val worker = Executors.newSingleThreadExecutor()
     private var running: Future<*>? = null
     private var revision = 0L
-    var current: StudyPlan? = null
+    var current: O? = null
         private set
 
     fun submit(
-        inputs: PlanInputs,
-        show: (Result<StudyPlan>) -> Unit,
+        inputs: I,
+        show: (Result<O>) -> Unit,
     ) {
         cancel()
         val ticket = revision

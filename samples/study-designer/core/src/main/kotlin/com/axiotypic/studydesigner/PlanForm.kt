@@ -1,8 +1,8 @@
 package com.axiotypic.studydesigner
 
 import com.axiotypic.statistics.AlternativeHypothesis
-import com.axiotypic.statistics.PlannedTTest
 import com.axiotypic.statistics.TTestDesign
+import com.axiotypic.studydesigner.causal.RegressionDesign
 
 enum class StudyDesign(
     val title: String,
@@ -12,6 +12,7 @@ enum class StudyDesign(
     TWO_GROUPS("Two equal groups", "People per group", TTestDesign.TWO_SAMPLE),
     PAIRED("Paired changes", "Pairs", TTestDesign.PAIRED),
     ONE_GROUP("One group", "People", TTestDesign.ONE_SAMPLE),
+    REGRESSION("Regression from graph", "People", TTestDesign.ONE_SAMPLE),
     ;
 
     val spreadLabel: String get() = if (this == PAIRED) "SD of changes" else "SD of scores"
@@ -29,24 +30,34 @@ data class PlanForm(
     val level: String = "0.025",
     val target: String = "80",
     val twoSided: Boolean = false,
+    val regression: RegressionDesign? = null,
 ) {
     private fun String.number() = trim().replace(',', '.').toDoubleOrNull() ?: Double.NaN
 
     val problems: Map<Field, String> =
         buildMap {
-            val range = 0.001..100_000.0
+            val model = regression.takeIf { design == StudyDesign.REGRESSION }
+            val minimum = if (model == null) 0.001 else 1e-9
+            val range = minimum..100_000.0
+            val smallest = model?.let { it.adjusted.size + 4 } ?: 2
             if (gain.isBlank()) {
                 put(Field.GAIN, "Enter the gain you expect in points.")
             } else if (gain.number() !in range) {
-                put(Field.GAIN, "Enter a gain from 0.001 to 100,000 points. If lower is better, enter the improvement.")
+                put(Field.GAIN, "Enter a gain from ${entered(minimum)} to 100,000 points.")
             }
-            if (spread.number() !in range) put(Field.SPREAD, "Enter a standard deviation from 0.001 to 100,000.")
+            if (spread.number() !in
+                0.001..100_000.0
+            ) {
+                put(Field.SPREAD, "Enter a standard deviation from 0.001 to 100,000.")
+            }
             if (gainSd != null && gainSd.number() !in range) {
-                put(Field.GAIN_SD, "Enter a standard deviation of plausible gains from 0.001 to 100,000.")
+                put(Field.GAIN_SD, "Enter a standard deviation of plausible gains from ${entered(minimum)} to 100,000.")
             }
             val count = this@PlanForm.size.number()
-            if (count !in 2.0..100_000.0 || count != count.toInt().toDouble()) {
-                put(Field.SIZE, "Enter a whole number from 2 to 100,000 for the study size.")
+            if (design == StudyDesign.REGRESSION && model == null) {
+                put(Field.SIZE, "Choose an analysis on the causal graph page first.")
+            } else if (count !in smallest.toDouble()..100_000.0 || count != count.toInt().toDouble()) {
+                put(Field.SIZE, "Enter a whole number from $smallest to 100,000 for the study size.")
             }
             val alpha = level.number()
             if (!(alpha >= 0.000001 && alpha < 0.5)) {
@@ -69,6 +80,7 @@ data class PlanForm(
                 level.number(),
                 target.number(),
                 twoSided,
+                regression.takeIf { design == StudyDesign.REGRESSION },
             )
         } else {
             null
@@ -85,9 +97,14 @@ data class PlanInputs internal constructor(
     val level: Double,
     val targetPercent: Double,
     val twoSided: Boolean,
+    val regression: RegressionDesign?,
 ) {
     internal val target get() = targetPercent / 100
     internal val alternative get() = if (twoSided) AlternativeHypothesis.TWO_SIDED else AlternativeHypothesis.GREATER
 
-    internal fun test(sd: Double = spread) = PlannedTTest(design.test, sd, alternative, level)
+    internal fun test(
+        sd: Double = spread,
+        direction: AlternativeHypothesis = alternative,
+        alpha: Double = level,
+    ) = StudyTest(design.test, sd, direction, alpha, regression)
 }

@@ -38,8 +38,9 @@ All libraries share one version. If you use several, give them all the same vers
 ## Try an Android sample
 
 [Study Designer](samples/study-designer/README.md) plans t tests for one group, paired changes or two equal groups.
-It also shows how precisely a count of successful studies estimates the chance of success. Its Kotlin core runs on
-Java 17 without an Android SDK.
+You can edit a causal graph, compare which variables to hold fixed and plan a regression. A separate example
+shows how precisely a count of successful studies estimates the chance of success. The Kotlin core runs on Java 17
+without an Android SDK.
 
 ## Contribute
 

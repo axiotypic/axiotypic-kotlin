@@ -31,6 +31,40 @@ Clear **Allow for an uncertain gain**. With the gain fixed, the smallest gain de
 studies found a gain. At 160 successes the estimated rate is 80%. Its 95% Wilson interval runs from 73.9% to 85%.
 The counts are hypothetical. The app does not run a simulation.
 
+## Plan a regression from a causal graph
+
+Open **Causal graph**. The first study asks how tutoring affects a score. Choose **Compare adjustments**.
+Each choice holds a different set of variables fixed. Select a row to see what the regression would estimate
+and whether it would measure the total effect. Solid teal arrows show the paths that carry the effect.
+Dashed orange arrows show a path that can bias the estimate. **Adjust for** lets you choose your own set.
+
+Try these edits on the tutoring example.
+
+1. Clear both adjustments. The estimate rises from 0.20 to 0.36 standard deviations because prior grades affect
+   both tutoring and scores. The page explains the bias and disables **Plan this study**.
+2. Choose **Undo**. Open **Variables**, choose **Prior grade** and mark it unmeasured. Try measuring it or
+   assigning tutoring at random. Each remedy changes the graph and its adjustments in a single undo step.
+3. Restore the original example from **File**. Choose **Plan this study**. With a score SD of 10, the effect
+   of 0.20 means a gain of 2 points. The planner starts with a one-sided test at 0.025. Both pages give
+   85.13% power at 150 people and require 132 people for 80% power. With an SD of 1 point for plausible gains,
+   the planner needs 231 people for 80% assurance.
+
+The planner uses the score SD on the planning page, or 10 if that value is missing, invalid or would give a
+gain below 0.000000001 points. The gain is positive even for a decrease. The regression description names the
+direction, the cause, the outcome and any adjustments. A transfer needs a valid choice, a positive spread and
+an absolute effect above 0.000000001 SD.
+
+Tap a variable or arrow to edit it. Drag a variable to move it. The **Variables** and **Arrows** lists offer
+the same edits with a keyboard or TalkBack. **Move** takes percentages from the left and top. Edit the question
+above the graph to choose the cause and outcome. Use **File** to open a Study Designer JSON file or DAGitty
+text, save JSON, start a new graph or restore the example. **Back to planner** keeps the graph without
+changing the plan.
+
+The page marks partial comparisons and lists up to 100 predicted independencies. These predictions describe
+relationships you can check against data. **Copy report** includes the current choice and a short comparison
+in Markdown and HTML. **Show code** on the graph or regression page uses the [sample core](core) and its
+dependencies. The tests compile both programs and compare their output with the reports.
+
 ## Test the core
 
 Run these commands from the repository root. With JDK 17, the tests need no Android SDK or device.
@@ -46,8 +80,7 @@ The root `./gradlew build` runs these tests and the library tests. It does not b
 
 ## Edit a causal graph in the core
 
-`GraphEditor` holds the current study and selection. The Android graph screen will use this code in
-[#40](https://github.com/axiotypic/axiotypic-kotlin/issues/40). You can try it without a screen.
+`GraphEditor` holds the current study and selection. You can try it without a screen.
 
 ```kotlin
 import com.axiotypic.studydesigner.causal.GraphEditor
@@ -131,7 +164,7 @@ best choice wins over every subset. The core returns up to 100 predicted indepen
 that list separately with `hasAllPredictions`.
 
 The tests compare the [shared analyses](../../test-data/axiotypic-dotnet/study-designer-graphs.json)
-and [Cholesky factors](../../test-data/axiotypic-dotnet/linear_algebra.json) with .NET.
+and their regression plans with .NET. They also compare the [Cholesky factors](../../test-data/axiotypic-dotnet/linear_algebra.json).
 
 ## Run the app
 
@@ -158,6 +191,8 @@ The build collects the Apache Commons license files and notices from the jars th
 On a test emulator, use a 320 dp wide screen. With the debug app installed, run the following commands.
 The test loads the example by touch, draws the charts and checks the table, accessible labels and both clipboard
 formats. It clears the size, checks that the old results cannot be copied, then enters a new size with the keyboard.
+On the graph it cancels and completes a drag, checks undo and redo, applies both remedies, saves and opens
+a file, checks the clipboard and uses Enter to transfer the tutoring study.
 
 ```shell
 ./gradlew -p samples/study-designer/app installDebugAndroidTest
@@ -167,6 +202,8 @@ adb shell am instrument -w com.axiotypic.studydesigner.test/com.axiotypic.studyd
 Look for `result=passed`. CI runs this test on Android 10 and a current Android version. Also try TalkBack on
 each version. Use Tab and Enter or swipe and double-tap to load the example, edit a field and copy the report.
 Check that each field has a label, each chart has a text explanation and each table row names the size and chances.
+On the graph, check the question, the description of the highlighted paths and the lists of variables and
+arrows. Edit an effect, check the updated results, then choose a remedy and check where focus goes.
 
 ## Time a full plan on a phone
 
@@ -181,3 +218,17 @@ Choose **Use example** once. Record the `Plan ready in … ms` line, phone model
 times and report the median and range. The time starts when the page submits valid inputs and ends when it sets
 the results on the page. It includes the size searches, chart data and report. It excludes app startup and the
 time Android takes to paint the next frame.
+
+## Time a graph on a phone
+
+Save this 15-variable DAGitty example as `study.txt` on the phone. It has 13 possible adjustments. The page
+compares a subset and marks the list as partial.
+
+```text
+dag { T [e] Y [o] T -> Y A B C D E F G H I J K L M }
+```
+
+Use the same release build and commands as for the full plan. Open **Causal graph**, then **File** and
+**Open JSON or DAGitty**. Choose the file and record the `Graph ready (15 variables)` line. This measures
+the time from submitting the graph until the page sets the results. It excludes file access and drawing.
+Restart the app before each of five runs. Record the phone model, Android version, median and range.

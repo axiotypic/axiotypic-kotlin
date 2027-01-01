@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/graph_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:fillViewport="true">
+    <LinearLayout style="@style/Column" android:paddingHorizontal="16dp" android:paddingBottom="28dp">
+        <LinearLayout style="@style/Row">
+            <Button android:id="@+id/back_plan" style="@style/GraphAction" android:text="@string/back_plan"
+                android:gravity="start|center_vertical" android:layout_weight="2" />
+            <Button android:id="@+id/files" style="@style/GraphAction" android:text="@string/graph_files" />
+        </LinearLayout>
+        <TextView style="@style/Label" android:accessibilityHeading="true" android:text="@string/graph" android:textSize="27sp" />
+        <Button android:id="@+id/question" style="@style/GraphLink" android:textSize="16sp" />
+        <com.axiotypic.studydesigner.GraphView
+            android:id="@+id/drawing"
+            android:layout_width="match_parent"
+            android:layout_height="300dp"
+            android:background="@drawable/input" />
+        <LinearLayout style="@style/Row">
+            <Button android:id="@+id/undo" style="@style/GraphAction" android:text="@string/undo" />
+            <Button android:id="@+id/redo" style="@style/GraphAction" android:text="@string/redo" />
+            <Button android:id="@+id/arrange" style="@style/GraphAction" android:text="@string/arrange" />
+        </LinearLayout>
+        <TextView style="@style/Body" android:text="@string/graph_instructions" android:textSize="14sp" />
+        <LinearLayout style="@style/Row">
+            <Button android:id="@+id/variables" style="@style/GraphAction" android:text="@string/variables" />
+            <Button android:id="@+id/arrows" style="@style/GraphAction" android:text="@string/arrows" />
+            <Button android:id="@+id/adjust" style="@style/GraphAction" android:text="@string/adjust" />
+        </LinearLayout>
+        <TextView style="@style/Body" android:text="@string/graph_key" android:textSize="13sp" />
+        <Button android:id="@+id/settings" style="@style/GraphLink" />
+        <TextView android:id="@+id/graph_status" style="@style/Label" android:accessibilityLiveRegion="polite" />
+        <LinearLayout android:id="@+id/analysis" style="@style/Column" android:visibility="gone">
+            <LinearLayout android:id="@+id/graph_summary" style="@style/Column"
+                android:padding="16dp" android:background="@drawable/result" />
+            <LinearLayout android:id="@+id/remedies" style="@style/Column" />
+            <Button android:id="@+id/transfer" style="@style/Action"
+                android:layout_width="match_parent" android:text="@string/plan_study"
+                android:layout_marginTop="10dp" android:background="@drawable/input" />
+            <Button android:id="@+id/choices" style="@style/GraphLink" />
+            <Button android:id="@+id/predictions" style="@style/GraphLink" />
+            <LinearLayout style="@style/Row">
+                <Button android:id="@+id/copy_graph" style="@style/GraphAction" android:text="@string/copy" />
+                <Button android:id="@+id/graph_code" style="@style/GraphAction" android:text="@string/show_code" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
