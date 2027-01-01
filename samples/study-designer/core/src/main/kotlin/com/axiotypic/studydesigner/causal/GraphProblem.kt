@@ -21,6 +21,8 @@ enum class GraphProblem(
     LOOP("This arrow would make a loop."),
     CAUSE_IS_OUTCOME("Choose different variables for the cause and the outcome."),
     CANNOT_ADJUST("Only a measured variable outside the question can be an adjustment."),
+    NONFINITE_PEOPLE("Enter a finite number of people or leave it blank."),
+    NONFINITE_TARGET("Enter a finite target or leave it blank."),
     DAGITTY_SYNTAX("The file is not a valid DAGitty graph."),
     TWO_HEADED_ARROW("Only directed arrows are supported."),
 }
