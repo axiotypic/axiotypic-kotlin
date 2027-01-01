@@ -36,9 +36,19 @@ public class DagittyNote internal constructor(
     public val message: String,
 )
 
+/** The kind of error, so an app can explain an invalid arrow without parsing an error message. */
+public enum class DagittyProblem {
+    SYNTAX,
+    UNSUPPORTED_ARROW,
+    SELF_ARROW,
+    REPEATED_ARROW,
+    CYCLE,
+}
+
 /** The line and column start at one. Columns count UTF-16 code units. The message never quotes the input. */
 public class DagittyFormatException internal constructor(
     public val line: Int,
     public val column: Int,
     reason: String,
+    public val problem: DagittyProblem,
 ) : IllegalArgumentException("Line $line, column $column. $reason")

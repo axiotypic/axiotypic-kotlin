@@ -73,7 +73,7 @@ internal class DagittyReader(
                 left = null
             } else {
                 if (starts("<->") || starts("--") || starts("<-@") || current == '@') {
-                    here.fail("Only directed arrows are supported.")
+                    here.fail("Only directed arrows are supported.", DagittyProblem.UNSUPPORTED_ARROW)
                 }
                 arrow = here
                 reverse = take("<-")
@@ -94,11 +94,15 @@ internal class DagittyReader(
         if (left.size.toLong() * right.size > 100_000 - arrows.size) location.fail("The graph exceeds 100,000 arrows.")
         for (a in left) {
             for (b in right) {
-                if (a == b) location.fail("A variable cannot point to itself.")
+                if (a == b) location.fail("A variable cannot point to itself.", DagittyProblem.SELF_ARROW)
                 val arrow = if (reverse) Arrow(b, a) else Arrow(a, b)
                 val previous = arrows.put(arrow, location)
                 // An inner group is processed before the arrow that leads to it.
-                if (previous != null) maxOf(previous, location).fail("The graph repeats an arrow.")
+                if (previous !=
+                    null
+                ) {
+                    maxOf(previous, location).fail("The graph repeats an arrow.", DagittyProblem.REPEATED_ARROW)
+                }
             }
         }
     }
@@ -111,7 +115,7 @@ internal class DagittyReader(
                 Dag(declared, arrows.keys)
             } catch (cycle: DirectedCycle) {
                 val last = cycle.path.zipWithNext { from, to -> arrows.getValue(Arrow(from, to)) }.max()
-                last.fail("The graph contains a directed cycle.")
+                last.fail("The graph contains a directed cycle.", DagittyProblem.CYCLE)
             }
         val properties = variables.values.toList()
 
@@ -246,7 +250,10 @@ internal class DagittyReader(
     ) : Comparable<Location> {
         override fun compareTo(other: Location) = compareValuesBy(this, other, Location::line, Location::column)
 
-        fun fail(reason: String): Nothing = throw DagittyFormatException(line, column, reason)
+        fun fail(
+            reason: String,
+            problem: DagittyProblem = DagittyProblem.SYNTAX,
+        ): Nothing = throw DagittyFormatException(line, column, reason, problem)
 
         fun note(reason: String) = DagittyNote(line, column, reason)
     }

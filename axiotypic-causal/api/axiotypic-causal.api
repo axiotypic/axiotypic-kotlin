@@ -86,6 +86,7 @@ public final class com/axiotypic/causal/Dagitty$Companion {
 public final class com/axiotypic/causal/DagittyFormatException : java/lang/IllegalArgumentException {
 	public final fun getColumn ()I
 	public final fun getLine ()I
+	public final fun getProblem ()Lcom/axiotypic/causal/DagittyProblem;
 }
 
 public final class com/axiotypic/causal/DagittyNote {
@@ -105,6 +106,17 @@ public final class com/axiotypic/causal/DagittyPosition {
 	public final fun getY ()D
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/causal/DagittyProblem : java/lang/Enum {
+	public static final field CYCLE Lcom/axiotypic/causal/DagittyProblem;
+	public static final field REPEATED_ARROW Lcom/axiotypic/causal/DagittyProblem;
+	public static final field SELF_ARROW Lcom/axiotypic/causal/DagittyProblem;
+	public static final field SYNTAX Lcom/axiotypic/causal/DagittyProblem;
+	public static final field UNSUPPORTED_ARROW Lcom/axiotypic/causal/DagittyProblem;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/causal/DagittyProblem;
+	public static fun values ()[Lcom/axiotypic/causal/DagittyProblem;
 }
 
 public final class com/axiotypic/causal/IndependenceReport {
