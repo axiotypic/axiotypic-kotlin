@@ -16,6 +16,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "axiotypic-kotlin"
 
+include("axiotypic-causal")
 include("axiotypic-data-frames")
 include("axiotypic-statistics")
 

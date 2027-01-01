@@ -1,0 +1,64 @@
+public final class com/axiotypic/causal/Dag {
+	public final fun ancestors (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun canReach (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;)Z
+	public final fun children (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun descendants (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun get (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+	public final fun getTopologicalOrder ()Ljava/util/List;
+	public final fun getVariables ()Ljava/util/List;
+	public final fun parents (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun simplePaths (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;I)Lkotlin/sequences/Sequence;
+	public final fun variableOrNull (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+}
+
+public final class com/axiotypic/causal/DagBuilder {
+	public fun <init> ()V
+	public final fun arrow (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;)Lcom/axiotypic/causal/DagBuilder;
+	public final fun build ()Lcom/axiotypic/causal/Dag;
+	public final fun latent (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+	public final fun observed (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+}
+
+public final class com/axiotypic/causal/DagVariable {
+	public final fun getId ()Ljava/lang/String;
+	public final fun isLatent ()Z
+}
+
+public final class com/axiotypic/causal/Dagitty {
+	public static final field Companion Lcom/axiotypic/causal/Dagitty$Companion;
+	public final fun getAdjusted ()Ljava/util/List;
+	public final fun getGraph ()Lcom/axiotypic/causal/Dag;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getOutcomes ()Ljava/util/List;
+	public final fun getPositions ()Ljava/util/Map;
+	public final fun getTreatments ()Ljava/util/List;
+}
+
+public final class com/axiotypic/causal/Dagitty$Companion {
+	public final fun read (Ljava/lang/String;)Lcom/axiotypic/causal/Dagitty;
+}
+
+public final class com/axiotypic/causal/DagittyFormatException : java/lang/IllegalArgumentException {
+	public final fun getColumn ()I
+	public final fun getLine ()I
+}
+
+public final class com/axiotypic/causal/DagittyNote {
+	public final fun getColumn ()I
+	public final fun getLine ()I
+	public final fun getMessage ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/causal/DagittyPosition {
+	public fun <init> (DD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun copy (DD)Lcom/axiotypic/causal/DagittyPosition;
+	public static synthetic fun copy$default (Lcom/axiotypic/causal/DagittyPosition;DDILjava/lang/Object;)Lcom/axiotypic/causal/DagittyPosition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()D
+	public final fun getY ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

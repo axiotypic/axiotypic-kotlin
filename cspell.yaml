@@ -24,6 +24,10 @@ ignorePaths:
   - cspell-words.yaml
   - docs/agents
 overrides:
+  - filename: ['**/*.md', 'cspell.yaml']
+    words:
+      - nonblank
+      - println
   - filename: AGENTS.md
     ignoreRegExpList:
       # The block copied from axiotypic/standards
@@ -43,6 +47,7 @@ words:
   - borderless
   - cmdline
   - codehaus
+  - dagitty
   - dataframes
   - datetimeoffset
   - focusable
