@@ -15,6 +15,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "axiotypic-kotlin"
+include("study-sampling-benchmark")
+project(":study-sampling-benchmark").projectDir = file("samples/study-designer/benchmark")
 
 include("axiotypic-data-frames")
 include("axiotypic-statistics")
