@@ -5,6 +5,7 @@ import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
 import java.util.Locale
+import kotlin.math.abs
 
 data class Table(
     val headings: List<String>,
@@ -16,11 +17,16 @@ data class Report(
     val html: String,
 )
 
-fun rounded(value: Double): String =
+fun rounded(value: Double): String = rounded(value, 3)
+
+internal fun rounded(
+    value: Double,
+    digits: Int,
+): String =
     if (value.isFinite()) {
         BigDecimal
             .valueOf(value)
-            .round(MathContext(3, RoundingMode.HALF_UP))
+            .round(MathContext(digits, RoundingMode.HALF_UP))
             .stripTrailingZeros()
             .toPlainString()
     } else {
@@ -44,6 +50,18 @@ internal fun percent(value: Double): String =
 internal fun PlanInputs.displayPower(value: Double) =
     if (regression == null) percent(value) else String.format(Locale.US, "%.2f%%", 100 * value)
 
+// Only round if half a unit in the last displayed place cannot move the ceiling across the target.
+internal fun PlanInputs.ceilingLabel(ceiling: Double): String {
+    val gap = abs(ceiling - target)
+    return when {
+        gap > 0.0005 -> percent(ceiling)
+        gap > 0.000005 -> String.format(Locale.US, "%.3f%%", ceiling * 100)
+        ceiling < target -> "just below $targetLabel"
+        ceiling > target -> "just above $targetLabel"
+        else -> targetLabel
+    }
+}
+
 private fun StudySize.describe() =
     when (status) {
         PlannedSizeStatus.FOUND -> count(checkNotNull(size))
@@ -57,12 +75,12 @@ internal fun StudyPlan.sizeNotice(): String? {
     val limit = count(sizes.power.largestSize)
     return when {
         success?.status == PlannedSizeStatus.OUT_OF_REACH -> {
-            "No size can reach $target assurance. The ceiling is ${percent(success.ceiling)} because " +
+            "No size can reach $target assurance. The ceiling is ${inputs.ceilingLabel(success.ceiling)} because " +
                 "${percent(1 - success.ceiling)} of the plausible gains are below zero."
         }
 
         success?.status == PlannedSizeStatus.LARGEST_SIZE_TOO_SMALL -> {
-            val ceiling = String.format(Locale.US, "%.3f%%", success.ceiling * 100)
+            val ceiling = inputs.ceilingLabel(success.ceiling)
             "Assurance can reach $target, but it takes more than the search limit of $limit " +
                 "${inputs.design.unit.lowercase()}. The ceiling is $ceiling."
         }
@@ -99,7 +117,7 @@ internal fun StudyPlan.targetRows(): List<Pair<String, String>> =
 
 internal fun StudyPlan.detailRows(): List<Pair<String, String>> =
     buildList {
-        add("Gain cutoff (points)" to rounded(result.criticalEstimate))
+        add("Gain cutoff at the planned SD (points)" to rounded(result.criticalEstimate))
         add("Standard error" to rounded(result.standardError))
         add("Degrees of freedom" to count(result.degreesOfFreedom.toInt()))
         add("Wrong sign among significant results" to percent(result.wrongSignRate))

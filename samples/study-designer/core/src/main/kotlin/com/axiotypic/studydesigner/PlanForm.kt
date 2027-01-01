@@ -34,6 +34,8 @@ data class PlanForm(
 ) {
     private fun String.number() = trim().replace(',', '.').toDoubleOrNull() ?: Double.NaN
 
+    private val count = size.trim().toIntOrNull()
+
     val problems: Map<Field, String> =
         buildMap {
             val model = regression.takeIf { design == StudyDesign.REGRESSION }
@@ -53,11 +55,10 @@ data class PlanForm(
             if (gainSd != null && gainSd.number() !in range) {
                 put(Field.GAIN_SD, "Enter a standard deviation of plausible gains from ${entered(minimum)} to 100,000.")
             }
-            val count = this@PlanForm.size.number()
             if (design == StudyDesign.REGRESSION && model == null) {
                 put(Field.SIZE, "Choose an analysis on the causal graph page first.")
-            } else if (count !in smallest.toDouble()..100_000.0 || count != count.toInt().toDouble()) {
-                put(Field.SIZE, "Enter a whole number from $smallest to 100,000 for the study size.")
+            } else if (count == null || count !in smallest..100_000) {
+                put(Field.SIZE, "Enter a whole number from $smallest to 100000 without separators.")
             }
             val alpha = level.number()
             if (!(alpha >= 0.000001 && alpha < 0.5)) {
@@ -76,7 +77,7 @@ data class PlanForm(
                 gain.number(),
                 spread.number(),
                 gainSd?.number(),
-                size.number().toInt(),
+                checkNotNull(count),
                 level.number(),
                 target.number(),
                 twoSided,

@@ -56,16 +56,16 @@ data class Chart(
             }.distinct()
 
     // Narrow distributions far from zero need more digits to distinguish adjacent labels.
-    val ticks =
-        positions.map {
-            val label =
-                when {
-                    counts -> it.toInt().toString()
-                    rounded(first) == rounded(last) -> entered(it)
-                    else -> rounded(it)
-                }
-            PointLabel(it, label)
+    val ticks = tickLabels()
+
+    private fun tickLabels(): List<PointLabel> {
+        if (counts) return positions.map { PointLabel(it, it.toInt().toString()) }
+        for (digits in 3..16) {
+            val ticks = positions.map { PointLabel(it, rounded(it, digits)) }
+            if (ticks.distinctBy { it.text }.size == ticks.size) return ticks
         }
+        return positions.map { PointLabel(it, entered(it)) }
+    }
 }
 
 data class PointLabel(
@@ -97,10 +97,12 @@ private fun StudyPlan.estimates(): Chart {
         // Find the mode and trim each tail where the curve falls below 0.1% of its peak.
         var low = 0.0
         var high = t.noncentrality
-        repeat(40) {
-            checkCancelled()
-            val third = (high - low) / 3
-            if (t.density(low + third) < t.density(high - third)) low += third else high -= third
+        if (high != 0.0) {
+            repeat(40) {
+                checkCancelled()
+                val third = (high - low) / 3
+                if (t.density(low + third) < t.density(high - third)) low += third else high -= third
+            }
         }
         val peak = (low + high) / 2
         val cutoff = t.density(peak) * 0.001
@@ -139,7 +141,7 @@ private fun StudyPlan.estimates(): Chart {
         }
     return Chart(
         "What one study might estimate",
-        "Estimates above ${rounded(limit)} points count as a gain.$loss $chances " +
+        "Scaled estimates above ${rounded(limit)} points count as a gain.$loss $chances " +
             "With no true gain, ${percent(inputs.level)} of results are significant. " +
             "Shading marks significant results after scaling estimates to the planned spread.",
         "Scaled estimate (points)",
@@ -181,7 +183,7 @@ private fun StudyPlan.bySize(): Chart {
         if (assurance == null) "Power by size" else "Power and assurance by size",
         "At ${inputs.countLabel}, power is ${percent(result.power)}.$chance " +
             "The dashed line marks the ${inputs.targetLabel} target." +
-            (ceiling?.let { " The dotted line shows the assurance ceiling of ${percent(it)}." } ?: ""),
+            (ceiling?.let { " The dotted line shows the assurance ceiling of ${inputs.ceilingLabel(it)}." } ?: ""),
         inputs.design.unit,
         lines,
         verticals = listOf(x),

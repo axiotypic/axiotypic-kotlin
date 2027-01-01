@@ -22,6 +22,10 @@ Assurance counts only a significant gain when the true gain is positive. About 4
 example are negative. A target of 98% assurance is impossible. A target of 95.2% is possible but needs more
 than the search limit of 1,000,000 people per group.
 
+The first chart shows each estimate scaled to the planned SD. The gain cutoff applies to the raw estimate
+only when the observed SD matches the plan. If the observed SD doubles, the raw gain needed for significance
+also doubles.
+
 Clear **Allow for an uncertain gain**. With the gain fixed, the smallest gain detectable with 80% power is
 4.99 points. Change the size to see the markers and table update. Only the latest completed plan can be copied.
 **Copy report** puts Markdown and HTML on the clipboard together. The receiving app chooses which to paste.

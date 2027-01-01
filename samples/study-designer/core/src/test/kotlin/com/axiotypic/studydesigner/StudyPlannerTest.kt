@@ -10,6 +10,34 @@ import kotlin.test.assertTrue
 
 class StudyPlannerTest {
     @Test
+    fun `study size cannot be rounded or read as a decimal`() {
+        for (size in listOf("10,000", "2.0000000000000001")) {
+            assertEquals(setOf(Field.SIZE), PlanForm(gain = "5", size = size).problems.keys)
+        }
+        assertEquals(10000, PlanForm(gain = "5,5", size = " 10000 ").inputs()?.size)
+    }
+
+    @Test
+    fun `narrow charts distinguish ticks even when rounded endpoints differ`() {
+        val line = Line("Gain", Ink.POWER, listOf(Point(4993.2, 0.0), Point(5006.8, 1.0)))
+        val chart = Chart("Gain", "", "Points", listOf(line))
+        assertEquals(listOf("4993", "4997", "5000", "5003", "5007"), chart.ticks.map { it.text })
+    }
+
+    @Test
+    fun `rounding the assurance ceiling preserves its relation to the target`() {
+        val inputs = assertNotNull(PlanForm(gain = "0.6", gainSd = "1", target = "72.58").inputs())
+        val plan = StudyPlanner().plan(inputs)
+        assertTrue("No size" in assertNotNull(plan.notice))
+        assertTrue("72.575%" in assertNotNull(plan.notice))
+        assertTrue("72.575%" in plan.charts[1].description)
+        assertTrue("72.6%" !in plan.report.markdown)
+        assertEquals("just above 72.58%", inputs.ceilingLabel(inputs.target + 0.000001))
+        assertEquals("just below 72.58%", inputs.ceilingLabel(inputs.target - 0.000001))
+        assertEquals("72.58%", inputs.ceilingLabel(inputs.target))
+    }
+
+    @Test
     fun `incomplete inputs explain what to change and never produce a plan`() {
         assertEquals(setOf(Field.GAIN), PlanForm().problems.keys)
         val invalid = PlanForm(gain = "-1", size = "2.5", spread = "NaN", gainSd = "0", level = "0.5", target = "20")
