@@ -6,20 +6,19 @@ import java.util.Collections
  * A directed acyclic graph. An arrow goes from a proposed cause to a direct effect.
  * Queries take the variables declared by this graph's builder. A query with two endpoints needs distinct variables.
  */
-public class Dag internal constructor(
-    declared: List<DagVariable>,
-    arrows: Collection<Arrow>,
-) {
+public class Dag {
     /** Includes isolated and unmeasured variables in declaration order. */
-    public val variables: List<DagVariable> = Collections.unmodifiableList(declared.toList())
-    private val byId = variables.associateBy { it.id }
+    public val variables: List<DagVariable>
+    private val byId: Map<String, DagVariable>
     private val incoming: List<List<DagVariable>>
     private val outgoing: List<List<DagVariable>>
 
     /** Each cause precedes its effects. Roots enter the queue in declaration order. */
     public val topologicalOrder: List<DagVariable>
 
-    init {
+    internal constructor(declared: List<DagVariable>, arrows: Collection<Arrow>) {
+        variables = Collections.unmodifiableList(declared.toList())
+        byId = variables.associateBy { it.id }
         val parents = List(variables.size) { mutableListOf<DagVariable>() }
         val children = List(variables.size) { mutableListOf<DagVariable>() }
         for ((from, to) in arrows) {
@@ -30,6 +29,26 @@ public class Dag internal constructor(
         outgoing = children.map { Collections.unmodifiableList(it) }
         topologicalOrder = order()
     }
+
+    // Hide just the first arrow of each directed path from treatment to outcome. Removing arrows
+    // preserves the topological order. Share all the lists that do not change with the original.
+    private constructor(graph: Dag, treatment: DagVariable, toOutcome: Routes) {
+        variables = graph.variables
+        byId = graph.byId
+        topologicalOrder = graph.topologicalOrder
+        incoming = graph.incoming.toMutableList()
+        outgoing = graph.outgoing.toMutableList()
+        val children = graph.children(treatment)
+        for (child in children) {
+            if (child in toOutcome) incoming[child.index] = graph.parents(child).filterNot { it === treatment }
+        }
+        outgoing[treatment.index] = children.filterNot { it in toOutcome }
+    }
+
+    internal fun withoutCausalArrows(
+        treatment: DagVariable,
+        toOutcome: Routes,
+    ): Dag = if (treatment in toOutcome) Dag(this, treatment, toOutcome) else this
 
     /** Looks up a case-sensitive ID, or throws [NoSuchElementException] if it is absent. */
     public operator fun get(id: String): DagVariable =
@@ -64,6 +83,45 @@ public class Dag internal constructor(
         checkEndpoints(first, second)
         return second in relatives(first, outgoing)
     }
+
+    /** Which observed variables can a study hold fixed to estimate all direct and indirect effects? */
+    public fun totalEffect(
+        treatment: DagVariable,
+        outcome: DagVariable,
+    ): TotalEffectQuestion {
+        checkEndpoints(treatment, outcome)
+        return TotalEffectQuestion(this, treatment, outcome)
+    }
+
+    /**
+     * Whether the graph implies independence of the endpoints given the other variables in [given].
+     * This graph query allows latent variables, even though a study cannot adjust for them.
+     */
+    public fun isDSeparated(
+        first: DagVariable,
+        second: DagVariable,
+        given: Iterable<DagVariable> = emptyList(),
+    ): Boolean = openTrail(first, second, given) == null
+
+    /** One open trail between the endpoints given [given], or null if all trails are blocked. */
+    public fun openTrail(
+        first: DagVariable,
+        second: DagVariable,
+        given: Iterable<DagVariable> = emptyList(),
+    ): OpenTrail? {
+        checkEndpoints(first, second)
+        return findTrail(first, second, readSet(first, second, given))
+    }
+
+    /**
+     * Return up to [limit] pairs of observed variables with a smallest observed set that separates them.
+     * Declaration order breaks ties. A negative limit is invalid. Cancellation throws
+     * [java.util.concurrent.CancellationException] without returning partial results.
+     */
+    public fun impliedIndependencies(
+        limit: Int,
+        isCancelled: () -> Boolean = { Thread.currentThread().isInterrupted },
+    ): IndependenceReport = independencies(limit, isCancelled)
 
     /**
      * At most [limit] paths, including both endpoints. A path can follow arrows in either direction but cannot
