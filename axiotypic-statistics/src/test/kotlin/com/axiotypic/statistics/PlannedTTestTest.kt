@@ -1,8 +1,11 @@
 package com.axiotypic.statistics
 
 import org.junit.jupiter.api.Test
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.nextDown
 import kotlin.math.sqrt
+import kotlin.math.tan
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -48,6 +51,17 @@ class PlannedTTestTest {
         assertEquals(2 * Double.MIN_VALUE, result.criticalEstimate)
         val decrease = PlannedTTest(TTestDesign.ONE_SAMPLE, Double.MIN_VALUE, AlternativeHypothesis.LESS, 0.025)
         assertEquals(-2 * Double.MIN_VALUE, decrease.result(4, 0.0).criticalEstimate)
+    }
+
+    @Test
+    fun `a one-sided cutoff stays positive up to the largest allowed level`() {
+        val level = 0.5.nextDown()
+        val test = PlannedTTest(TTestDesign.ONE_SAMPLE, sqrt(2.0), AlternativeHypothesis.GREATER, level)
+        val result = test.result(2, -1.0)
+        // With one degree of freedom the t distribution is Cauchy. The standard error here is one.
+        val expected = tan(PI * (0.5 - level))
+        assertEquals(expected, result.criticalEstimate, 1e-12 * expected)
+        assertTrue(result.exaggeration.isFinite())
     }
 
     @Test

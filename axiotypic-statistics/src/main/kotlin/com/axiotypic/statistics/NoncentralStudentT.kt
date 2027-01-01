@@ -194,6 +194,14 @@ public class NoncentralStudentT(
         val right = if (p > 0.5) !upper else upper
         val small = if (p > 0.5) 1 - p else p
         if (small == 0.0) return if (right) Double.POSITIVE_INFINITY else Double.NEGATIVE_INFINITY
+        // Near the median a rounded tail can put a positive cutoff at zero. For central t the density
+        // is flat there to first order. Even at 0.01 degrees of freedom, x² / df is below 5e-16 here.
+        val distance = 0.5 - small
+        if (noncentrality == 0.0 && distance <= 1e-10) {
+            if (distance == 0.0) return 0.0
+            val x = distance / density(0.0)
+            return if (right) x else -x
+        }
         val delta = if (right) noncentrality else -noncentrality
         val start = normal.inverseSurvivalProbability(small) + delta
         if (start == 0.0) return 0.0
