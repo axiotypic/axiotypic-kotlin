@@ -229,6 +229,21 @@ class CausalAnalystTest {
     }
 
     @Test
+    fun `a fault names the parents of the collider opened by the suggested removal`() {
+        // The path meets A first, but B (or its child D) is the first adjustment in declaration order.
+        for (adjusted in listOf("B", "D")) {
+            val inputs = study("$adjusted [adjusted] A [adjusted] T -> Y T <- V -> A <- U -> B <- W -> Y B -> D")
+            val current = analyst.analyze(inputs).current
+            val fault = current.faults.single()
+
+            assertEquals(ChoiceFaultKind.COLLIDER, fault.kind)
+            assertEquals(adjusted, inputs.graph[fault.variable].name)
+            assertEquals(fault.variable, fault.fix)
+            assertEquals(listOf("U", "W"), fault.sources.map { inputs.graph[it].name })
+        }
+    }
+
+    @Test
     fun `a hidden variable can make it wrong both to adjust and to omit`() {
         val result = analyst.analyze(study("A [latent] B [latent] A -> T A -> C B -> C B -> Y C -> T T -> Y"))
         assertFalse(result.hasAnswer)
