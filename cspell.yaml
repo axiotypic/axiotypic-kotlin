@@ -30,15 +30,23 @@ overrides:
       - /<!-- BEGIN [\s\S]*<!-- END /g
 words:
   - androidtest
+  - ArviZ
   - avdmanager
   - axiotypic
+  - BFMI
+  - Blom
   - cmdline
   - codehaus
   - dataframes
   - datetimeoffset
+  - EBFMI
   - foojay
   - frankbuckley
   - getprop
+  - Geyer
+  - Kahan
+  - nonfinite
+  - nonpositive
   - objectweb
   - Remapper
   - sdkmanager

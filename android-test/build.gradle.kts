@@ -64,6 +64,7 @@ val renameTests =
 dependencies {
     implementation("com.axiotypic:axiotypic-data-frames")
     implementation("com.axiotypic:axiotypic-statistics")
+    implementation("com.axiotypic:axiotypic-statistics-bayesian")
     implementation(libs.kotlinx.serialization.json)
 
     debugImplementation(files(renameTests))

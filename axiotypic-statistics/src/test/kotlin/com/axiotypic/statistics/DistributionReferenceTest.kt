@@ -19,6 +19,7 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
  * Compares Apache Commons Statistics with values that were calculated to at least 50 digits, which axiotypic-dotnet
@@ -31,6 +32,15 @@ import kotlin.test.assertEquals
 class DistributionReferenceTest {
     private val cases =
         readReference("distributions.json").objects("distributions").map { Case(it) }
+
+    @Test
+    fun `the standard normal quantile includes the two endpoints`() {
+        assertEquals(Double.NEGATIVE_INFINITY, standardNormalQuantile(0.0))
+        assertEquals(Double.POSITIVE_INFINITY, standardNormalQuantile(1.0))
+        for (value in listOf(-0.1, 1.1, Double.NaN)) {
+            assertFailsWith<IllegalArgumentException> { standardNormalQuantile(value) }
+        }
+    }
 
     @Test
     fun `only the distributions that Commons does not have are left out`() {
@@ -89,6 +99,8 @@ class DistributionReferenceTest {
                 val actual =
                     if (isUpper) {
                         distribution.inverseSurvivalProbability(probability)
+                    } else if (case.family == "Normal") {
+                        standardNormalQuantile(probability)
                     } else {
                         distribution.inverseCumulativeProbability(probability)
                     }

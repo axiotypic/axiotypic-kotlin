@@ -7,6 +7,9 @@ import com.axiotypic.dataframes.DataFrame
 import com.axiotypic.dataframes.DataType
 import com.axiotypic.statistics.GrowthRate
 import com.axiotypic.statistics.LinearRegression
+import com.axiotypic.statistics.bayesian.SamplingChain
+import com.axiotypic.statistics.bayesian.SamplingDiagnostic
+import com.axiotypic.statistics.bayesian.checkSampling
 import com.axiotypic.statistics.describe
 import com.axiotypic.statistics.quantile
 import com.axiotypic.statistics.wilsonInterval
@@ -25,9 +28,24 @@ class AppTest : Instrumentation() {
             runCatching {
                 useDataFrames()
                 useStatistics()
+                checkFit()
             }.exceptionOrNull()
         val result = Bundle().apply { putString("result", problem?.stackTraceToString() ?: "passed") }
         finish(if (problem == null) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
+    }
+
+    private fun checkFit() {
+        val draws = List(4) { DoubleArray(8) { (it % 2).toDouble() } }
+        val chains = draws.map { SamplingChain(it, divergences = 0, maximumDepthHits = 0) }
+        val result = checkSampling(mapOf("gain" to draws), chains)
+        check(!result.passed && result.unavailable.isEmpty())
+        check(
+            result.findings.map { it.diagnostic } ==
+                listOf(
+                    SamplingDiagnostic.BULK_EFFECTIVE_SAMPLE_SIZE,
+                    SamplingDiagnostic.TAIL_EFFECTIVE_SAMPLE_SIZE,
+                ),
+        )
     }
 
     private fun useDataFrames() {

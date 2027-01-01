@@ -2,6 +2,7 @@
   "repository": "axiotypic/axiotypic-dotnet",
   "commit": "3b1e6a1b9022eb5fdaa07c3e19e0f67ad032aa038bd959c7ccf60df73fba8582",
   "files": [
+    "bayesian/test/Axiotypic.Statistics.Bayesian.Tests/ReferenceValues/energy/energy_fraction.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/json-cases.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/na-decimal.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/records-analysis-frame.json",
@@ -13,5 +14,13 @@
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/statistics.json"
+  ],
+  "additionalSources": [
+    {
+      "commit": "7a2a87c486a0f301fecdf78479712de053d6c5768d13c136aa78c06e00cdc68c",
+      "files": [
+        "bayesian/test/Axiotypic.Statistics.Bayesian.Tests/ReferenceValues/chain_diagnostics.json"
+      ]
+    }
   ]
 }

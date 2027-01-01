@@ -23,6 +23,10 @@ line.predict(3.0) // 4.75
 
 `describe` gives the count, mean, standard deviation, smallest and largest value, quartiles, skewness and kurtosis.
 
+`standardNormalQuantile(0.975)` gives about 1.96. A normal variable with mean zero and standard deviation one falls
+below this value 97.5% of the time. The [sampling checks](../axiotypic-statistics-bayesian/README.md) use this
+function to convert ranks to normal scores.
+
 An interval has a confidence level of 0.95, unless you pass another one.
 
 ## Growth of a running total

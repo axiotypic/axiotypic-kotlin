@@ -18,3 +18,4 @@ rootProject.name = "axiotypic-kotlin"
 
 include("axiotypic-data-frames")
 include("axiotypic-statistics")
+include("axiotypic-statistics-bayesian")
