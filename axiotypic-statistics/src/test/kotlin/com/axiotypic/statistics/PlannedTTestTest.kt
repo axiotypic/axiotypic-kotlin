@@ -40,6 +40,17 @@ class PlannedTTestTest {
     }
 
     @Test
+    fun `the cutoff can be represented even when the standard error rounds to zero`() {
+        val test = PlannedTTest(TTestDesign.ONE_SAMPLE, Double.MIN_VALUE)
+        val result = test.result(4, 0.0)
+        assertEquals(0.0, result.standardError)
+        // The two-sided critical value for three degrees of freedom is about 3.182.
+        assertEquals(2 * Double.MIN_VALUE, result.criticalEstimate)
+        val decrease = PlannedTTest(TTestDesign.ONE_SAMPLE, Double.MIN_VALUE, AlternativeHypothesis.LESS, 0.025)
+        assertEquals(-2 * Double.MIN_VALUE, decrease.result(4, 0.0).criticalEstimate)
+    }
+
+    @Test
     fun `a null effect has no sign or exaggeration`() {
         val result = either.result(30, 0.0)
         assertEquals(0.05, result.power, 1e-13)

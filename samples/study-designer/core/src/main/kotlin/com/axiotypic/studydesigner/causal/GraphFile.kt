@@ -100,7 +100,11 @@ object GraphFile {
         all: List<Double>,
     ): Double {
         val first = all.min()
-        val span = all.max() - first
-        return if (span > 0 && span.isFinite()) (value - first) / span else 0.5
+        val last = all.max()
+        if (first == last) return 0.5
+        val span = last - first
+        if (span.isFinite()) return (value - first) / span
+        // The endpoints have opposite signs. Halving them first keeps both differences finite.
+        return (value / 2 - first / 2) / (last / 2 - first / 2)
     }
 }

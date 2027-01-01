@@ -56,6 +56,16 @@ class GraphFileTest {
     }
 
     @Test
+    fun `DAGitty positions keep their spacing when the span exceeds the largest double`() {
+        val end = "1" + "0".repeat(308)
+        val middle = "5" + "0".repeat(307)
+        val text = """dag { A [pos="-$end,1"] B [pos="$middle,1"] C [pos="$end,1"] }"""
+        val graph = GraphFile.read(text).inputs.graph
+        assertEquals(listOf(0.0, 0.75, 1.0), graph.variables.map { it.x })
+        assertEquals(listOf(0.5, 0.5, 0.5), graph.variables.map { it.y })
+    }
+
+    @Test
     fun `size counts UTF8 bytes including padding before a parser can discard it`() {
         val graph = "dag { \"é\" }"
         val fits = graph + " ".repeat(GraphFile.MAX_BYTES - graph.encodeToByteArray().size)
