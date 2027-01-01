@@ -201,6 +201,10 @@ public final class com/axiotypic/statistics/PlannedTTestResult {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/axiotypic/statistics/StandardNormalKt {
+	public static final fun standardNormalQuantile (D)D
+}
+
 public final class com/axiotypic/statistics/StudyChainRandom {
 	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun nextDouble ()D

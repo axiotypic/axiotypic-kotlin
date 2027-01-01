@@ -9,6 +9,7 @@ calculations.
 | [`axiotypic-causal`](axiotypic-causal/README.md) | Builds and reads causal graphs, checks adjustment sets for total effects and finds conditional independencies |
 | [`axiotypic-data-frames`](axiotypic-data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
 | [`axiotypic-statistics`](axiotypic-statistics/README.md) | Summarizes samples, estimates rates and straight lines with confidence intervals, and plans t tests for power or assurance |
+| [`axiotypic-statistics-bayesian`](axiotypic-statistics-bayesian/README.md) | Checks whether the draws from a Bayesian fit agree across chains and give enough information |
 
 The libraries have not reached version 1.0.0, so a new release can change an API. The
 [release notes](https://github.com/axiotypic/axiotypic-kotlin/releases) describe each breaking change.

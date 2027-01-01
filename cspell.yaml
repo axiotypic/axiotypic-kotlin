@@ -28,6 +28,14 @@ overrides:
     ignoreRegExpList:
       # Unsigned hexadecimal constants for the generator.
       - /\b0x[0-9a-f_]+uL?\b/g
+  - filename: ['axiotypic-statistics-bayesian/**', 'cspell.yaml']
+    words:
+      - ArviZ
+      - BFMI
+      - Blom
+      - EBFMI
+      - Geyer
+      - Kahan
   - filename: ['axiotypic-causal/**/*.kt', 'cspell.yaml']
     words:
       - disjointness
