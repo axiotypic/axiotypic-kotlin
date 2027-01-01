@@ -29,6 +29,74 @@ function to convert ranks to normal scores.
 
 An interval has a confidence level of 0.95, unless you pass another one.
 
+## Plan a t test
+
+Suppose a study compares two independent groups of 64 people. The scores in each group follow a normal distribution
+with a standard deviation of 10. If the treatment raises the mean by 5, how often will the study detect the increase?
+
+Use a one-sided test at 0.025. If the treatment has no effect, the test will declare an increase in 2.5% of studies.
+**Power** is the chance of a significant result at a fixed true gain. **Assurance** allows the gain to vary.
+It counts a study as a success only if the gain is real and the test detects it.
+
+```kotlin
+import com.axiotypic.statistics.AlternativeHypothesis
+import com.axiotypic.statistics.NormalEffects
+import com.axiotypic.statistics.PlannedTTest
+import com.axiotypic.statistics.TTestDesign
+
+val test = PlannedTTest(TTestDesign.TWO_SAMPLE, 10.0, AlternativeHypothesis.GREATER, 0.025)
+val gains = NormalEffects(mean = 5.0, standardDeviation = 3.0)
+test.power(size = 64, effect = 5.0) // 0.8014586234
+test.assurance(size = 64, effects = gains) // 0.6668610062
+test.findSize(target = 0.8, effect = 5.0).size // 64 per group
+test.findSize(target = 0.8, effects = gains).size // 148 per group
+test.findEffect(size = 64, target = 0.8) // about 4.99 points
+```
+
+The standard deviation of 10 describes differences between people. The 3 describes uncertainty about the true
+gain. With this normal distribution, about 4.78% of plausible differences are losses. Even a study that detected
+every real gain could succeed only about 95.22% of the time.
+
+`findSize` returns the first size that reaches the target. A target of 98% assurance gives `OUT_OF_REACH`.
+A target of 95.2% is below the ceiling but needs more than the default limit of 1,000,000 people per group.
+That gives `LARGEST_SIZE_TOO_SMALL`. In both cases `size` is null and `probability` gives the chance at the limit.
+Use a target above the test level for power and above zero for assurance. Both must be below one.
+
+- `ONE_SAMPLE` compares a group mean with a fixed value. For `PAIRED`, use the standard deviation of the changes
+  and count pairs. `TWO_SAMPLE` assumes equal group sizes and a common variance. The minimum size is two.
+- `LESS` looks for a decrease. Use a negative effect for a true decrease. `TWO_SIDED` counts either direction
+  for power. For assurance it counts only real, significant increases and uses half the level on that side.
+- `test.result(64, 5.0)` also gives the standard error, degrees of freedom and cutoff in points for the assumed
+  spread. Among significant estimates, `wrongSignRate` is the share with the wrong sign. `exaggeration` is their
+  mean absolute size divided by the size of the true difference. Both are NaN for a true difference of zero.
+
+### How power works
+
+Find the cutoff for a one-sided test, then find the probability of crossing it when the true gain is 5.
+
+```kotlin
+import com.axiotypic.statistics.NoncentralStudentT
+import kotlin.math.sqrt
+
+val df = 2.0 * (64 - 1)
+val cutoff = NoncentralStudentT(df, 0.0).upperQuantile(0.025)
+val standardError = 10 * sqrt(2.0 / 64)
+val statistic = NoncentralStudentT(df, noncentrality = 5 / standardError)
+val power = statistic.upperProbability(cutoff) // about 80.15%
+```
+
+Each group contributes 63 degrees of freedom because the test estimates its mean. The noncentrality is the true
+gain in units of the standard error. With zero gain the statistic follows the usual Student's t distribution.
+For a two-sided test at 5%, add `statistic.cumulativeProbability(-cutoff)` to count results in the other direction.
+
+`NoncentralStudentT` accepts 0.01 to 1e15 degrees of freedom, including fractions, and a noncentrality from
+-1e15 to 1e15. `quantile` takes the probability below a value and `upperQuantile` takes the probability above it.
+Both accept 0 to 1, with infinite answers at the ends. An invalid parameter or a probability outside this range
+causes an `IllegalArgumentException`. Passing NaN to a method gives NaN.
+
+Use `upperProbability` for a small upper tail. Subtracting the lower probability from one can lose the whole answer.
+Use `logDensity` for the natural logarithm of the density, even where `density` rounds to zero.
+
 ## Growth of a running total
 
 `GrowthRate` estimates how fast a running total grows, such as the number of words that a child knows. Give it the gain
@@ -58,6 +126,53 @@ The rate is an average over the whole period, so it does not show whether the gr
 | The lower limit is below zero | It becomes zero, because a total that never falls cannot have a negative rate |
 | Every gain is zero | The rate is zero. The standard error, the dispersion and both limits are NaN, because nothing shows how much a gain varies. |
 | There are fewer than two gains, a gain is negative, or a time is not positive | `estimate` throws `IllegalArgumentException`. If a total can fall, this method does not suit it. |
+
+## Draw a simulated study
+
+`StudyDraws` generates normally distributed scores for one study. A seed is the starting number for a
+reproducible sequence of draws. A replicate is one repetition of the study at a given size, numbered from zero.
+
+```kotlin
+import com.axiotypic.statistics.StudyChainRandom
+import com.axiotypic.statistics.StudyDraws
+
+val study = StudyDraws.twoGroups(
+    seed = 1702uL,
+    size = 70,
+    replicate = 0,
+    gain = 5.0,
+    standardDeviation = 10.0,
+)
+
+study.analysisSeed // 11625682118749328233uL
+study.usual!!.size // 70
+study.changed.size // 70
+
+val chain = StudyChainRandom(study.analysisSeed, chain = 0)
+val probability = chain.nextDouble()
+val standardNormal = chain.nextNormal()
+```
+
+For two groups, the means lie half a gain on either side of zero. The example uses means of -2.5 and 2.5.
+`oneGroup` draws scores with the gain as their mean and leaves `usual` null. Use it for paired changes too.
+The standard deviation of the scores must be positive and finite.
+
+For an uncertain gain, pass a positive, finite `gainStandardDeviation`. The study draws its true gain once
+from a normal distribution centered on `gain`. Omit this argument for a fixed gain, including zero.
+Give the analysis the scores and `analysisSeed`. Use `trueGain` later to check what the analysis found.
+
+### Repeat a study
+
+The seed, size and replicate select a Philox stream using the same rule as .NET Study Designer. The first
+64 bits give the analysis seed. Next comes the gain draw if needed, then all the usual scores if there are two
+groups, then all the changed scores. Changing the number of workers or the order of sizes leaves the draws
+unchanged on the same device. Use one `StudyChainRandom` per chain, indexed from zero within the study.
+Starting a new instance at the same index replays that chain's draws.
+
+Keep seeds as `ULong` or decimal text. Converting to `Double` can lose digits above 2^53.
+The [shared cases](../test-data/axiotypic-dotnet/study-designer-simulation.json) require exact seeds and
+allow an absolute difference of 1e-12 for gains and scores. Rounding can differ across devices.
+The library supplies random draws only. It does not fit a Bayesian model.
 
 ## When not to use a method
 
@@ -106,12 +221,21 @@ An estimate that a sample is too small for is NaN too, such as the standard devi
 The tests use the reference values of axiotypic-dotnet, from NumPy, SciPy, R and NIST, with the same limits: 1e-12 for
 most results, 5e-12 for growth rates, and a relative error of 2e-11 for p-values.
 
-Sums and products are exact, and only the result is rounded. This is slower than simple arithmetic, but 10,000 values
-take only about 3 ms on a desktop computer.
+The noncentral t tests use the same limits as .NET for each point. The limits allow for rounding the argument
+and the noncentrality, which can have a large effect on a small probability.
+
+The Study Designer tests read the limits in `study-designer-plans.json`. They check the first size that works
+and the probability at one fewer person per group or one fewer pair. Sizes and search outcomes must agree exactly.
+
+In sample summaries, sums and products are exact, and only the result is rounded. This is slower than simple
+arithmetic, but 10,000 values take only about 3 ms on a desktop computer.
 
 ## Differences from .NET
 
-- Every number becomes a `Double` first. .NET adds whole numbers and decimals exactly, which matters above 2^53.
+- `PlannedTTest` supports normally distributed effects for assurance. For a two-sided test it applies Study
+  Designer's rule for gains directly. The .NET sample makes a separate one-sided test at half the level.
+- Summary statistics convert each value to `Double` first. .NET adds whole numbers and decimals exactly,
+  which matters above 2^53.
 - `quantile` has only the default method of .NET, which interpolates between two values.
 - The Wilson interval is the only one for a rate. The other two of .NET are poor for small samples or need both
   outcomes.
@@ -135,8 +259,9 @@ reference values of axiotypic-dotnet, to a relative error of 1e-12. Version 1.3 
 | Student's t with less than 1 degree of freedom, beyond about 1e154 | Wrong: a tail is zero, and a quantile stops there |
 | The log density of an argument of 1e150 or more, or below 1e-300 | Often infinite |
 
-Only the first one affects this library, for a line through 100,000 points or as many gains. For 1 degree of freedom, it
-has its own formulas.
+Only the first case affects the intervals and p-values above, for a line through 100,000 points or as many gains.
+The library has its own formulas for 1 degree of freedom. `NoncentralStudentT` uses the normal and chi-squared
+distributions from Commons and computes small tails separately where Commons loses precision.
 
 The [decision to use it](https://github.com/axiotypic/axiotypic-kotlin/issues/6) has the full results.
 
@@ -147,7 +272,7 @@ R8 needs no extra rules. This is what the library added to the download of a sma
 | What the app used | Added |
 | --- | --- |
 | `describe` and `quantile` | 4 KB |
-| Every method | 27 KB |
+| All methods available before `NoncentralStudentT` | 27 KB |
 
 ## License of Apache Commons
 

@@ -1,0 +1,153 @@
+public final class com/axiotypic/causal/AdjustmentCheck {
+	public final fun getDiagnostics ()Ljava/util/List;
+	public final fun getVariables ()Ljava/util/List;
+	public final fun isValid ()Z
+}
+
+public final class com/axiotypic/causal/AdjustmentCode : java/lang/Enum {
+	public static final field BLOCKED_CAUSAL_PATH Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field LATENT_ENDPOINT Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field LATENT_INPUT Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field MEDIATOR_DESCENDANT Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field NO_ADJUSTMENT_SET Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field NO_CAUSAL_PATH Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field OPENED_COLLIDER Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field OPEN_BACK_DOOR Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field OUTCOME_DESCENDANT Lcom/axiotypic/causal/AdjustmentCode;
+	public static final field TREATMENT_DESCENDANT Lcom/axiotypic/causal/AdjustmentCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/causal/AdjustmentCode;
+	public static fun values ()[Lcom/axiotypic/causal/AdjustmentCode;
+}
+
+public final class com/axiotypic/causal/AdjustmentDiagnostic {
+	public final fun getArrows ()Ljava/util/List;
+	public final fun getCode ()Lcom/axiotypic/causal/AdjustmentCode;
+	public final fun getPath ()Ljava/util/List;
+	public final fun getTrail ()Lcom/axiotypic/causal/OpenTrail;
+	public final fun getVariables ()Ljava/util/List;
+	public final fun isAdvisory ()Z
+}
+
+public final class com/axiotypic/causal/AdjustmentSets {
+	public final fun getDiagnostics ()Ljava/util/List;
+	public final fun getHasAdjustmentSet ()Z
+	public final fun getSets ()Ljava/util/List;
+	public final fun isComplete ()Z
+}
+
+public final class com/axiotypic/causal/Dag {
+	public final fun ancestors (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun canReach (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;)Z
+	public final fun children (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun descendants (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun get (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+	public final fun getTopologicalOrder ()Ljava/util/List;
+	public final fun getVariables ()Ljava/util/List;
+	public final fun impliedIndependencies (ILkotlin/jvm/functions/Function0;)Lcom/axiotypic/causal/IndependenceReport;
+	public static synthetic fun impliedIndependencies$default (Lcom/axiotypic/causal/Dag;ILkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/axiotypic/causal/IndependenceReport;
+	public final fun isDSeparated (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;Ljava/lang/Iterable;)Z
+	public static synthetic fun isDSeparated$default (Lcom/axiotypic/causal/Dag;Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;Ljava/lang/Iterable;ILjava/lang/Object;)Z
+	public final fun openTrail (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;Ljava/lang/Iterable;)Lcom/axiotypic/causal/OpenTrail;
+	public static synthetic fun openTrail$default (Lcom/axiotypic/causal/Dag;Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;Ljava/lang/Iterable;ILjava/lang/Object;)Lcom/axiotypic/causal/OpenTrail;
+	public final fun parents (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+	public final fun simplePaths (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;I)Lkotlin/sequences/Sequence;
+	public final fun totalEffect (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;)Lcom/axiotypic/causal/TotalEffectQuestion;
+	public final fun variableOrNull (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+}
+
+public final class com/axiotypic/causal/DagBuilder {
+	public fun <init> ()V
+	public final fun arrow (Lcom/axiotypic/causal/DagVariable;Lcom/axiotypic/causal/DagVariable;)Lcom/axiotypic/causal/DagBuilder;
+	public final fun build ()Lcom/axiotypic/causal/Dag;
+	public final fun latent (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+	public final fun observed (Ljava/lang/String;)Lcom/axiotypic/causal/DagVariable;
+}
+
+public final class com/axiotypic/causal/DagVariable {
+	public final fun getId ()Ljava/lang/String;
+	public final fun isLatent ()Z
+}
+
+public final class com/axiotypic/causal/Dagitty {
+	public static final field Companion Lcom/axiotypic/causal/Dagitty$Companion;
+	public final fun getAdjusted ()Ljava/util/List;
+	public final fun getGraph ()Lcom/axiotypic/causal/Dag;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getOutcomes ()Ljava/util/List;
+	public final fun getPositions ()Ljava/util/Map;
+	public final fun getTreatments ()Ljava/util/List;
+}
+
+public final class com/axiotypic/causal/Dagitty$Companion {
+	public final fun read (Ljava/lang/String;)Lcom/axiotypic/causal/Dagitty;
+}
+
+public final class com/axiotypic/causal/DagittyFormatException : java/lang/IllegalArgumentException {
+	public final fun getColumn ()I
+	public final fun getLine ()I
+	public final fun getProblem ()Lcom/axiotypic/causal/DagittyProblem;
+}
+
+public final class com/axiotypic/causal/DagittyNote {
+	public final fun getColumn ()I
+	public final fun getLine ()I
+	public final fun getMessage ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/causal/DagittyPosition {
+	public fun <init> (DD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun copy (DD)Lcom/axiotypic/causal/DagittyPosition;
+	public static synthetic fun copy$default (Lcom/axiotypic/causal/DagittyPosition;DDILjava/lang/Object;)Lcom/axiotypic/causal/DagittyPosition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()D
+	public final fun getY ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/causal/DagittyProblem : java/lang/Enum {
+	public static final field CYCLE Lcom/axiotypic/causal/DagittyProblem;
+	public static final field REPEATED_ARROW Lcom/axiotypic/causal/DagittyProblem;
+	public static final field SELF_ARROW Lcom/axiotypic/causal/DagittyProblem;
+	public static final field SYNTAX Lcom/axiotypic/causal/DagittyProblem;
+	public static final field UNSUPPORTED_ARROW Lcom/axiotypic/causal/DagittyProblem;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/causal/DagittyProblem;
+	public static fun values ()[Lcom/axiotypic/causal/DagittyProblem;
+}
+
+public final class com/axiotypic/causal/IndependenceReport {
+	public final fun getStatements ()Ljava/util/List;
+	public final fun isComplete ()Z
+}
+
+public final class com/axiotypic/causal/IndependenceStatement {
+	public final fun getFirst ()Lcom/axiotypic/causal/DagVariable;
+	public final fun getGiven ()Ljava/util/List;
+	public final fun getSecond ()Lcom/axiotypic/causal/DagVariable;
+}
+
+public final class com/axiotypic/causal/OpenTrail {
+	public final fun getColliders ()Ljava/util/List;
+	public final fun getVariables ()Ljava/util/List;
+	public final fun openingRoute (Lcom/axiotypic/causal/DagVariable;)Ljava/util/List;
+}
+
+public final class com/axiotypic/causal/TotalEffectQuestion {
+	public final fun checkAdjustment (Ljava/lang/Iterable;)Lcom/axiotypic/causal/AdjustmentCheck;
+	public static synthetic fun checkAdjustment$default (Lcom/axiotypic/causal/TotalEffectQuestion;Ljava/lang/Iterable;ILjava/lang/Object;)Lcom/axiotypic/causal/AdjustmentCheck;
+	public final fun findAdjustmentSet ()Ljava/util/List;
+	public final fun getDiagnostics ()Ljava/util/List;
+	public final fun getGraph ()Lcom/axiotypic/causal/Dag;
+	public final fun getOutcome ()Lcom/axiotypic/causal/DagVariable;
+	public final fun getTreatment ()Lcom/axiotypic/causal/DagVariable;
+	public final fun hasAdjustmentSet ()Z
+	public final fun isSupported ()Z
+	public final fun minimalAdjustmentSets (ILkotlin/jvm/functions/Function0;)Lcom/axiotypic/causal/AdjustmentSets;
+	public static synthetic fun minimalAdjustmentSets$default (Lcom/axiotypic/causal/TotalEffectQuestion;ILkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/axiotypic/causal/AdjustmentSets;
+	public final fun optimalAdjustmentSet ()Ljava/util/List;
+}
+

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Study Designer</string>
+    <string name="heading">How often did studies find a gain?</string>
+    <string name="example">Imagine 200 independent studies with the same chance of finding a gain. Change the number that succeeded to see how the estimate varies.</string>
+    <string name="successes">Successful studies</string>
+    <string name="rate">Estimated success rate</string>
+    <string name="interval">95% Wilson interval</string>
+    <string name="explanation">The interval shows how precisely these studies estimate the chance of success. With more studies at the same success rate, it gets narrower.</string>
+    <string name="licenses">Open source licenses</string>
+</resources>

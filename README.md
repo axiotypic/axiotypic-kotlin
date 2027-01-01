@@ -6,8 +6,9 @@ calculations.
 
 | Library | What it does |
 | --- | --- |
+| [`axiotypic-causal`](axiotypic-causal/README.md) | Builds and reads causal graphs, checks adjustment sets for total effects and finds conditional independencies |
 | [`axiotypic-data-frames`](axiotypic-data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
-| [`axiotypic-statistics`](axiotypic-statistics/README.md) | Summarizes a sample, and estimates a rate, a growth rate or a straight line with confidence intervals |
+| [`axiotypic-statistics`](axiotypic-statistics/README.md) | Summarizes samples, estimates rates and straight lines with confidence intervals, and plans t tests for power or assurance |
 | [`axiotypic-statistics-bayesian`](axiotypic-statistics-bayesian/README.md) | Checks whether the draws from a Bayesian fit agree across chains and give enough information |
 
 The libraries have not reached version 1.0.0, so a new release can change an API. The
@@ -34,6 +35,11 @@ All libraries share one version. If you use several, give them all the same vers
 
 - Android 10 (API level 29) or later. They are plain Kotlin, so they also run on Java 17 or later.
 - Kotlin 2.4 or later.
+
+## Try an Android sample
+
+[Study Designer](samples/study-designer/README.md) shows how the estimated chance of finding a gain changes with
+the number of successful studies. Its Kotlin core runs on Java 17 without an Android SDK.
 
 ## Contribute
 

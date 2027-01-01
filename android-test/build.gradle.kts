@@ -62,6 +62,7 @@ val renameTests =
     }
 
 dependencies {
+    implementation("com.axiotypic:axiotypic-causal")
     implementation("com.axiotypic:axiotypic-data-frames")
     implementation("com.axiotypic:axiotypic-statistics")
     implementation("com.axiotypic:axiotypic-statistics-bayesian")
