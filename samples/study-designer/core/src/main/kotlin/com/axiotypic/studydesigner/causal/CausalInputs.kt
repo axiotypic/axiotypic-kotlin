@@ -20,8 +20,8 @@ class CausalInputs(
         for (id in this.adjusted) {
             if (!graph[id].isMeasured || id == cause || id == outcome) reject(GraphProblem.CANNOT_ADJUST)
         }
-        require(people == null || people.isFinite()) { "Enter a finite number of people or leave it blank." }
-        require(targetPercent == null || targetPercent.isFinite()) { "Enter a finite target or leave it blank." }
+        if (people != null && !people.isFinite()) reject(GraphProblem.NONFINITE_PEOPLE)
+        if (targetPercent != null && !targetPercent.isFinite()) reject(GraphProblem.NONFINITE_TARGET)
     }
 
     /** Fields the user needs to complete or correct, in the order shown by Study Designer. */

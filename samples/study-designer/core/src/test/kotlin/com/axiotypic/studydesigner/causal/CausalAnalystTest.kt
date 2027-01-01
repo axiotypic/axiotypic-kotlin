@@ -167,12 +167,34 @@ class CausalAnalystTest {
         assertEquals(0.7545383097220896, assertNotNull(random.choice.power), 1e-5)
     }
 
+    private fun sixPaths(): CausalGraph {
+        val body = (1..6).joinToString(" ") { "A$it -> T A$it -> B$it B$it -> Y" }
+        return study("T -> Y $body").graph
+    }
+
+    @Test
+    fun `above ten a tied current choice precedes the minimal sets as in dotnet`() {
+        val paths = sixPaths()
+        val graph = CausalGraph(paths.variables, paths.arrows.map { it.copy(effect = 0.0) })
+        val allA = (2..12 step 2).toList()
+        val allB = (3..13 step 2).toList()
+        val initial = analyst.analyze(CausalInputs(graph, 0, 1))
+        val selected = analyst.analyze(CausalInputs(graph, 0, 1, allB))
+
+        // CausalAnalyst.GetUsefulSets in .NET emits the current set before the minimal sets.
+        // Its stable sort preserves this order only when the ranking criteria tie.
+        assertFalse(selected.hasAllChoices)
+        assertEquals(allA, initial.best?.adjusted)
+        assertEquals(allB, selected.best?.adjusted)
+        assertEquals(initial.best?.power, selected.best?.power)
+        assertEquals(initial.best?.peopleNeeded, selected.best?.peopleNeeded)
+    }
+
     @Test
     fun `above ten include the first fifty minimal sets plus the optimum and current choice`() {
         // Each of six paths can be blocked at A or B. The optimum uses all B variables,
         // which is the last of the 64 minimal sets and outside the first fifty.
-        val body = (1..6).joinToString(" ") { "A$it -> T A$it -> B$it B$it -> Y" }
-        val graph = study("T -> Y $body").graph
+        val graph = sixPaths()
         val current = listOf(2, 4)
         val inputs = CausalInputs(graph, 0, 1, current)
         val result = analyst.analyze(inputs)
