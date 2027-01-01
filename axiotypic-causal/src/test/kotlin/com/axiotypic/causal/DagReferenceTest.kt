@@ -20,21 +20,14 @@ class DagReferenceTest {
     fun graphs() =
         reference("graphs.json").objects("graphs").map { entry ->
             dynamicTest(entry.text("name")) {
-                val builder = DagBuilder()
                 val declarations = entry.objects("variables")
-                val variables =
-                    declarations.associate { v ->
-                        val id = v.text("name")
-                        id to if (v.latent) builder.latent(id) else builder.observed(id)
-                    }
                 val arrows = entry.arrows()
-                for ((from, to) in arrows) builder.arrow(variables.getValue(from), variables.getValue(to))
-                val graph = builder.build()
+                val graph = entry.buildGraph()
 
                 assertEquals(declarations.map { it.text("name") }, graph.variables.ids())
                 assertEquals(declarations.map { it.latent }, graph.variables.map { it.isLatent })
-                assertEquals(variables.size, graph.topologicalOrder.size)
-                assertEquals(variables.keys, graph.topologicalOrder.ids().toSet())
+                assertEquals(declarations.size, graph.topologicalOrder.size)
+                assertEquals(graph.variables.toSet(), graph.topologicalOrder.toSet())
                 for ((from, to) in arrows) {
                     assertTrue(graph.topologicalOrder.indexOf(graph[from]) < graph.topologicalOrder.indexOf(graph[to]))
                 }
@@ -128,14 +121,25 @@ class DagReferenceTest {
     }
 }
 
-private fun reference(name: String) =
+internal fun JsonObject.buildGraph(): Dag {
+    val builder = DagBuilder()
+    val variables =
+        objects("variables").associate { v ->
+            val id = v.text("name")
+            id to if (v.latent) builder.latent(id) else builder.observed(id)
+        }
+    for ((from, to) in arrows()) builder.arrow(variables.getValue(from), variables.getValue(to))
+    return builder.build()
+}
+
+internal fun reference(name: String) =
     Json.parseToJsonElement(File("../test-data/axiotypic-dotnet/$name").readText()).jsonObject
 
-private fun List<DagVariable>.ids() = map { it.id }
+internal fun List<DagVariable>.ids() = map { it.id }
 
-private fun JsonObject.objects(key: String) = getValue(key).jsonArray.map { it.jsonObject }
+internal fun JsonObject.objects(key: String) = getValue(key).jsonArray.map { it.jsonObject }
 
-private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
+internal fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
 
 private fun JsonObject.number(key: String) = getValue(key).jsonPrimitive.int
 

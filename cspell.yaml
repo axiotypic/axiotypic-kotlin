@@ -24,6 +24,12 @@ ignorePaths:
   - cspell-words.yaml
   - docs/agents
 overrides:
+  - filename: ['axiotypic-causal/**/*.kt', 'cspell.yaml']
+    words:
+      - disjointness
+      - Liśkiewicz
+      - Textor
+      - Zander
   - filename: ['**/*.md', 'cspell.yaml']
     words:
       - nonblank
