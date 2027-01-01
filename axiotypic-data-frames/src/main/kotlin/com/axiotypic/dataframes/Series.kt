@@ -1,5 +1,7 @@
 package com.axiotypic.dataframes
 
+import java.util.Collections
+
 /**
  * The values that a categorical series can take.
  *
@@ -9,11 +11,11 @@ public class Categories<out T>(
     values: List<T>,
     public val isOrdered: Boolean = false,
 ) {
-    public val values: List<T> = values.toList()
+    public val values: List<T> = Collections.unmodifiableList(values.toList())
 }
 
 /**
- * One column of a data frame.
+ * One column of a data frame. The series keeps read-only copies of its values and labels.
  *
  * @property values The values. A missing value is `null`, and only a series of nullable type can hold one.
  * @property categories The values that the series can take, if it is categorical.
@@ -27,11 +29,11 @@ public class Series<T>(
     categories: Categories<T>? = null,
     labels: Map<T, String> = emptyMap(),
 ) {
-    public val values: List<T> = values.toList()
+    public val values: List<T> = Collections.unmodifiableList(values.toList())
 
-    /** An empty set of categories says the same as none. */
+    /** An empty set allows only missing values. After validation the writer omits it, as .NET does. */
     public val categories: Categories<T>? = categories?.takeIf { it.values.isNotEmpty() }
-    public val labels: Map<T, String> = labels.toMap()
+    public val labels: Map<T, String> = Collections.unmodifiableMap(labels.toMap())
     private val labelsByKey: Map<Any, String>
 
     init {

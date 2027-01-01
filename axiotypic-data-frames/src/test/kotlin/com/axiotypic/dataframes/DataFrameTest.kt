@@ -150,6 +150,27 @@ class DataFrameTest {
     }
 
     @Test
+    fun `callers cannot change validated columns values categories or labels`() {
+        val values = mutableListOf(0, 1)
+        val labels = mutableMapOf(0 to "No", 1 to "Yes")
+        val answer = Series(DataType.INT32, values, categories = Categories(values), labels = labels)
+        val columns = mutableListOf(answer, answer)
+        val table = DataFrame(columns)
+        val saved = table.toJson()
+        values.clear()
+        labels.clear()
+        columns.clear()
+        assertEquals(saved, table.toJson())
+
+        // Java callers see List and Map with their mutating methods.
+        assertFailsWith<UnsupportedOperationException> { (table.columns as MutableList<*>).clear() }
+        assertFailsWith<UnsupportedOperationException> { (answer.values as MutableList<*>).clear() }
+        assertFailsWith<UnsupportedOperationException> { (answer.categories!!.values as MutableList<*>).clear() }
+        assertFailsWith<UnsupportedOperationException> { (answer.labels as MutableMap<*, *>).clear() }
+        assertEquals(saved, table.toJson())
+    }
+
+    @Test
     fun `a frame refuses columns of different lengths`() {
         val columns = listOf(Series(DataType.INT32, listOf(1)), Series(DataType.INT32, listOf(1, 2)))
 
