@@ -1,0 +1,44 @@
+public final class com/axiotypic/statistics/bayesian/SamplingChain {
+	public fun <init> ([DLjava/lang/Integer;Ljava/lang/Integer;)V
+	public final fun getDivergences ()Ljava/lang/Integer;
+	public final fun getEnergies ()[D
+	public final fun getMaximumDepthHits ()Ljava/lang/Integer;
+}
+
+public final class com/axiotypic/statistics/bayesian/SamplingCheck {
+	public final fun getFindings ()Ljava/util/List;
+	public final fun getPassed ()Z
+	public final fun getUnavailable ()Ljava/util/List;
+}
+
+public final class com/axiotypic/statistics/bayesian/SamplingCheckKt {
+	public static final fun checkSampling (Ljava/util/Map;Ljava/util/List;)Lcom/axiotypic/statistics/bayesian/SamplingCheck;
+}
+
+public final class com/axiotypic/statistics/bayesian/SamplingDiagnostic : java/lang/Enum {
+	public static final field BULK_EFFECTIVE_SAMPLE_SIZE Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public static final field DIVERGENCES Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public static final field EBFMI Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public static final field MAXIMUM_DEPTH_HITS Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public static final field RANK_NORMALIZED_R_HAT Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public static final field TAIL_EFFECTIVE_SAMPLE_SIZE Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public static fun values ()[Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+}
+
+public final class com/axiotypic/statistics/bayesian/SamplingFinding {
+	public final fun getChain ()Ljava/lang/Integer;
+	public final fun getDiagnostic ()Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public final fun getLimit ()D
+	public final fun getParameter ()Ljava/lang/String;
+	public final fun getValue ()D
+}
+
+public final class com/axiotypic/statistics/bayesian/UnavailableSamplingCheck {
+	public final fun getChain ()Ljava/lang/Integer;
+	public final fun getDiagnostic ()Lcom/axiotypic/statistics/bayesian/SamplingDiagnostic;
+	public final fun getParameter ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+}
+

@@ -2,6 +2,7 @@
   "repository": "axiotypic/axiotypic-dotnet",
   "commit": "3b1e6a1b9022eb5fdaa07c3e19e0f67ad032aa038bd959c7ccf60df73fba8582",
   "files": [
+    "bayesian/test/Axiotypic.Statistics.Bayesian.Tests/ReferenceValues/energy/energy_fraction.json",
     "causal/test/Axiotypic.Causal.Tests/ReferenceValues/dagitty.json",
     "causal/test/Axiotypic.Causal.Tests/ReferenceValues/graphs.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/json-cases.json",
@@ -15,10 +16,17 @@
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/noncentral_t.json",
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/random_sequences.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/statistics.json"
   ],
   "additionalSources": [
+    {
+      "commit": "79fd2c673c3756eee9052acad5d49f1c9a81db2929f6afeafd6812c3fb127789",
+      "files": [
+        "bayesian/test/Axiotypic.Statistics.Bayesian.Tests/ReferenceValues/chain_diagnostics.json"
+      ]
+    },
     {
       "commit": "8cbc46492b19fc04d21d8d33a9a201b4f962f6007ea553d3436386d09a266a90",
       "files": [
@@ -30,6 +38,12 @@
       "commit": "9c2c12c01a303cb92f1e1659ce1a9cc34a3c068447135de76267228fb9ed7508",
       "files": [
         "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Planning/study-designer-plans.json"
+      ]
+    },
+    {
+      "commit": "ee39d8d410ec9c4de2ba0bc2015b3378c22f17475ca120e3d07d77116a01dbc5",
+      "files": [
+        "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Simulation/ReferenceValues/study-designer-simulation.json"
       ]
     }
   ]

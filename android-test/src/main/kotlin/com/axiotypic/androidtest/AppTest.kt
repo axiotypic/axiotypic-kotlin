@@ -14,7 +14,12 @@ import com.axiotypic.statistics.NoncentralStudentT
 import com.axiotypic.statistics.NormalEffects
 import com.axiotypic.statistics.PlannedSizeStatus
 import com.axiotypic.statistics.PlannedTTest
+import com.axiotypic.statistics.StudyChainRandom
+import com.axiotypic.statistics.StudyDraws
 import com.axiotypic.statistics.TTestDesign
+import com.axiotypic.statistics.bayesian.SamplingChain
+import com.axiotypic.statistics.bayesian.SamplingDiagnostic
+import com.axiotypic.statistics.bayesian.checkSampling
 import com.axiotypic.statistics.describe
 import com.axiotypic.statistics.quantile
 import com.axiotypic.statistics.wilsonInterval
@@ -36,9 +41,24 @@ class AppTest : Instrumentation() {
                 useCausalGraph()
                 useDataFrames()
                 useStatistics()
+                checkFit()
             }.exceptionOrNull()
         val result = Bundle().apply { putString("result", problem?.stackTraceToString() ?: "passed") }
         finish(if (problem == null) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
+    }
+
+    private fun checkFit() {
+        val draws = List(4) { DoubleArray(8) { (it % 2).toDouble() } }
+        val chains = draws.map { SamplingChain(it, divergences = 0, maximumDepthHits = 0) }
+        val result = checkSampling(mapOf("gain" to draws), chains)
+        check(!result.passed && result.unavailable.isEmpty())
+        check(
+            result.findings.map { it.diagnostic } ==
+                listOf(
+                    SamplingDiagnostic.BULK_EFFECTIVE_SAMPLE_SIZE,
+                    SamplingDiagnostic.TAIL_EFFECTIVE_SAMPLE_SIZE,
+                ),
+        )
     }
 
     private fun useCausalGraph() {
@@ -86,7 +106,21 @@ class AppTest : Instrumentation() {
         check(Json.encodeToString(report) == """{"title":"Progress","frame":$FRAME}""")
     }
 
+    private fun useStudyDraws() {
+        val study = StudyDraws.twoGroups(1702uL, size = 70, replicate = 0, gain = 5.0, standardDeviation = 10.0)
+        check(study.analysisSeed == 11625682118749328233uL)
+        check(study.usual!!.first() in -4.312611..-4.312610)
+        check(study.changed.first() in 1.612242..1.612243)
+        val chain = StudyChainRandom(study.analysisSeed, chain = 0)
+        check(chain.nextDouble() == 0.7821140163871518)
+        check(chain.nextNormal().isFinite())
+
+        val one = StudyDraws.oneGroup(ULong.MAX_VALUE, 70, 9999, 2.0, 10.0, 1.5)
+        check(one.analysisSeed == 6718215177578984843uL && one.usual == null)
+    }
+
     private fun useStatistics() {
+        useStudyDraws()
         val scores = listOf(1, 2, 4)
         check(scores.describe().median == 2.0)
         check(scores.quantile(0.75) == 3.0)

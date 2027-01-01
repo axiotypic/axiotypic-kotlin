@@ -21,6 +21,7 @@ project(":study-sampling-benchmark").projectDir = file("samples/study-designer/b
 include("axiotypic-causal")
 include("axiotypic-data-frames")
 include("axiotypic-statistics")
+include("axiotypic-statistics-bayesian")
 
 // The Android app has its own build. Only the sample's JVM code belongs here.
 include("study-designer-core")
