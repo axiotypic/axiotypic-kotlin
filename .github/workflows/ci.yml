@@ -35,7 +35,8 @@ jobs:
       # Also checks that gradle-wrapper.jar is one that Gradle released.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - run: ./gradlew build publishAllPublicationsToBuildRepository --console=plain
+      - name: Build the libraries and run the library and Study Designer core tests
+        run: ./gradlew build publishAllPublicationsToBuildRepository --console=plain
 
   lint:
     runs-on: ubuntu-26.04-arm
@@ -88,6 +89,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - run: ./gradlew -p android-test assembleDebug assembleRelease --console=plain
+      - run: ./gradlew -p samples/study-designer/app assembleDebug assembleRelease --console=plain
 
       - name: Start an emulator
         env:
@@ -111,6 +113,20 @@ jobs:
             { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
 
       - run: ./gradlew -p android-test testOnAndroid --console=plain
+
+      - name: Launch Study Designer after R8 shrinks it
+        run: |
+          apk=samples/study-designer/app/build/outputs/apk/release/study-designer-release.apk
+          unzip -p "$apk" assets/licenses.txt > "$RUNNER_TEMP/licenses.txt"
+          grep -F "Apache Commons Statistics" "$RUNNER_TEMP/licenses.txt"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" install "$apk"
+          "$adb" shell input keyevent KEYCODE_WAKEUP
+          "$adb" shell wm dismiss-keyguard
+          "$adb" shell am start -W -n com.axiotypic.studydesigner/.MainActivity
+          "$adb" shell uiautomator dump /data/local/tmp/study.xml
+          "$adb" exec-out cat /data/local/tmp/study.xml > "$RUNNER_TEMP/study.xml"
+          grep -Fq 'text="160 of 200"' "$RUNNER_TEMP/study.xml"
 
   # The one check that a pull request needs, so that the jobs above can change without a change to the ruleset.
   ci-required:

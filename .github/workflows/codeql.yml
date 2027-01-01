@@ -23,7 +23,7 @@ concurrency:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    runs-on: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -35,8 +35,11 @@ jobs:
         include:
           - language: java-kotlin
             build-mode: manual
+            # Use the same runner with the Android SDK as the Android tests.
+            runner: ubuntu-26.04
           - language: actions
             build-mode: none
+            runner: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,10 +59,12 @@ jobs:
 
       # CodeQL sees only the files that this compiles, so nothing may come from a cache.
       - if: matrix.build-mode == 'manual'
-        run: ./gradlew testClasses --no-build-cache --no-configuration-cache --no-daemon --console=plain
+        run: |
+          ./gradlew testClasses --no-build-cache --no-configuration-cache --no-daemon --console=plain
+          ./gradlew -p samples/study-designer/app compileDebugKotlin --no-build-cache --no-configuration-cache --no-daemon --console=plain
 
       # A scan that read nothing can look like a scan that found nothing. The app in android-test is only a test.
-      - name: Check that CodeQL read every library
+      - name: Check that CodeQL read every library and the sample
         if: matrix.build-mode == 'manual'
         run: |
           missing=0
