@@ -10,6 +10,28 @@ import kotlin.test.assertTrue
 
 class GraphEditorTest {
     @Test
+    fun `adding a variable works even when the largest and smallest IDs are taken`() {
+        val first = GraphVariable(Int.MAX_VALUE, "First")
+        val second = GraphVariable(Int.MIN_VALUE, "Second")
+        val initial = CausalInputs(CausalGraph(listOf(first, second)), cause = first.id, outcome = second.id)
+        val editor = GraphEditor(initial)
+        val added = editor.addVariable()
+        assertEquals("New variable", editor.inputs.graph[added].name)
+        assertEquals(first, editor.inputs.graph[first.id])
+        assertEquals(second, editor.inputs.graph[second.id])
+        editor.undo()
+        assertSame(initial, editor.inputs)
+    }
+
+    @Test
+    fun `a file keeps adjustments in declaration order even with custom variable IDs`() {
+        val graph = CausalGraph(listOf(GraphVariable(7, "A"), GraphVariable(3, "B")))
+        val study = CausalInputs(graph, adjusted = listOf(3, 7, 3))
+        val saved = GraphFile.write(study)
+        assertEquals(saved, GraphFile.write(GraphFile.read(saved).inputs))
+    }
+
+    @Test
     fun `delete during a drag removes the visible selection and drops its preview`() {
         val editor = GraphEditor(GraphFile.read("dag { A -> B C }").inputs)
         val initial = editor.inputs

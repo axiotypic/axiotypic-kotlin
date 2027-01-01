@@ -106,11 +106,20 @@ class CausalGraph {
     // The page is wider than it is high. Prefer the grid point farthest from its nearest neighbor.
     internal fun newVariable(): GraphVariable {
         if (!hasSpace) reject(GraphProblem.TOO_MANY_VARIABLES)
-        val id = (variables.maxOfOrNull { it.id } ?: -1) + 1
+        val last = variables.maxOfOrNull { it.id } ?: -1
+        val id =
+            if (last < Int.MAX_VALUE) {
+                last + 1
+            } else {
+                // A caller can supply any IDs. Among n + 1 candidates at least one must be free.
+                (0..variables.size).first { candidate -> variables.none { it.id == candidate } }
+            }
+        val names = variables.mapTo(mutableSetOf()) { nameKey(it.name) }
         val name =
             (1..MAX_VARIABLES)
+                .asSequence()
                 .map { if (it == 1) "New variable" else "New variable $it" }
-                .first { name -> variables.none { nameKey(it.name) == nameKey(name) } }
+                .first { nameKey(it) !in names }
         if (variables.isEmpty()) return GraphVariable(id, name)
         val (x, y) =
             (0..8)
