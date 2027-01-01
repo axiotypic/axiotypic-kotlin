@@ -76,6 +76,29 @@ class DataFrameTest {
         }
     }
 
+    private fun readFloat16(numbers: String): List<Float> {
+        val json = """{"col":[{"name":"x","vec":{"d":"float16","v":[$numbers]}}]}"""
+        return DataFrame.fromJson(json).get("x", DataType.FLOAT16).values
+    }
+
+    @Test
+    fun `float16 rounds the original number even when a double lands on a midpoint`() {
+        val above = "2049.${"0".repeat(1000)}1"
+        val values = readFloat16("2049,$above,2050.9999999999999,-2049.0000000000001,2.98023223876953126e-8,-0.2049e4")
+
+        assertEquals(listOf(2048f, 2050f, 2050f, -2050f, 5.9604645e-8f, -2048f), values)
+    }
+
+    @Test
+    fun `float16 rounds midpoint ties to even with implied trailing zeros`() {
+        assertEquals(listOf(4112f, -4112f, 4100f), readFloat16("4.11e3,-411e1,4.10E3"))
+    }
+
+    @Test
+    fun `float16 accepts a number just below the threshold for infinity`() {
+        assertEquals(65504f, readFloat16("65519.9999999999999").single())
+    }
+
     @Test
     fun `reads a frame that is part of another class`() {
         @Serializable
@@ -145,6 +168,21 @@ class DataFrameTest {
             for (time in listOf("0001-01-01T01:00:00+01:00", "9999-12-31T22:59:59.9999999-01:00")) {
                 val json = """{"col":[{"vec":{"d":"$type","v":["$time"]}}]}"""
                 assertEquals(1, DataFrame.fromJson(json).rowCount)
+            }
+        }
+    }
+
+    @Test
+    fun `reads offsets in whole hours with or without minutes`() {
+        for (type in listOf("datetime", "datetimeoffset")) {
+            fun read(offset: String) =
+                DataFrame.fromJson("""{"col":[{"vec":{"d":"$type","v":["2024-02-29T09:30$offset"]}}]}""")
+
+            for (hours in listOf("+01", "-14")) {
+                assertEquals(read("$hours:00").toJson(), read(hours).toJson())
+            }
+            for (invalid in listOf("+1", "-15", "+0100")) {
+                assertFailsWith<DataFrameFormatException> { read(invalid) }
             }
         }
     }
