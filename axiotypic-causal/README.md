@@ -53,6 +53,75 @@ Each path includes both endpoints and visits no variable twice. The search tries
 produces paths as you ask for them. A graph can have many paths. Choose a limit that suits your use.
 Zero gives no paths and a negative limit throws `IllegalArgumentException`.
 
+## Check a total effect
+
+The total effect of tutoring includes any change in the score that works through practice. Suppose the study
+can now measure prior knowledge. It affects both who gets tutoring and how well students score. Holding it
+fixed lets the study compare students with the same prior knowledge.
+
+```kotlin
+import com.axiotypic.causal.Dagitty
+
+val study = Dagitty.read("dag { prior -> { tutoring score } tutoring -> practice -> score }").graph
+val question = study.totalEffect(study["tutoring"], study["score"])
+val problem = question.checkAdjustment().diagnostics.single()
+problem.path.map { it.id } // [tutoring, prior, score]
+
+val controls = listOf(study["prior"])
+question.checkAdjustment(controls).isValid // true
+question.checkAdjustment(controls + study["practice"]).isValid // false
+question.minimalAdjustmentSets(limit = 5).sets.single().map { it.id } // [prior]
+```
+
+Holding practice fixed blocks part of the effect the study aims to estimate. Practice is a *mediator*, a
+variable on a directed path from tutoring to the score. When a causal path exists, the check also rules out
+effects of mediators and effects of the outcome. To find other paths that could bias the comparison, the
+check removes the first arrow of each causal path and looks for a path that stays open.
+
+A common result can introduce bias too. Suppose tutoring and the score both affect whether a student replies
+to a survey. The two arrows meet at a *collider*, the reply. Comparing only students who reply opens a path
+between tutoring and the score. Holding a later effect of the reply fixed can open that same path.
+
+Each finding has a `code` and the relevant `variables`. Use `path` for the order of visits and `arrows` for
+the direction of each arrow. For an open path, `trail` lists its colliders. Call `openingRoute` on the trail
+to trace a collider to a variable held fixed. A finding with `isAdvisory` leaves the set valid if there are
+no errors. For example, if no arrows lead from treatment to outcome, check the direction of the question.
+A common cause can still connect the two.
+
+- `hasAdjustmentSet()` checks whether any observed set works. Both endpoints must be observed for the
+  question to be supported.
+- `findAdjustmentSet()` returns one minimal set. An empty list means no adjustment is needed. A null result
+  means no observed set works or the question is unsupported. Check `isSupported` to tell which.
+- `minimalAdjustmentSets(limit)` lists sets that have no valid proper subset. They can differ in size.
+- `optimalAdjustmentSet()` uses the direct causes of the outcome and mediators, excluding the treatment and
+  forbidden variables. In a fully observed linear model this choice minimizes the large-sample variance of
+  the least squares estimate. It can include more variables than a minimal set. It returns null if there is
+  no causal path or the study cannot use that set.
+
+## Conditional independence
+
+`isDSeparated` asks whether all paths between two variables are blocked when the study holds other variables
+fixed. It uses the original graph, including any causal paths. For example, in the study above, holding
+tutoring fixed blocks the path from prior knowledge through tutoring to practice.
+
+```kotlin
+val priorKnowledge = study["prior"]
+val practiceTime = study["practice"]
+study.isDSeparated(priorKnowledge, practiceTime, listOf(study["tutoring"])) // true
+study.openTrail(priorKnowledge, practiceTime)?.variables?.map { it.id } // [prior, tutoring, practice]
+```
+
+If the graph's assumptions hold, separation implies independence under those conditions. An open path allows
+an association. The graph alone cannot tell you how strong it is or whether several effects cancel out.
+
+`impliedIndependencies(limit)` lists observed pairs in declaration order. For each pair it gives one smallest
+set of observed variables that separates them. Declaration order breaks ties. It skips pairs with no such set.
+
+Both list searches take a nonnegative limit. Check `isComplete` before treating a list as exhaustive. A zero
+limit checks whether any results exist. An unsupported adjustment question always gives an incomplete list.
+By default the searches check for thread interruption. You can pass an `isCancelled` function instead.
+Cancellation throws `CancellationException` and returns no partial list.
+
 ## Read DAGitty text
 
 ```kotlin

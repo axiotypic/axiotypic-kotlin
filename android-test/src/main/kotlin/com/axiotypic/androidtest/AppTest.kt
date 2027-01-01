@@ -45,6 +45,28 @@ class AppTest : Instrumentation() {
         val graph = document.graph
         val path = graph.simplePaths(document.treatments.single(), document.outcomes.single(), 1).single()
         check(path[1] === graph["U"] && path[1].isLatent)
+        val hidden = graph.totalEffect(graph["X"], graph["Y"])
+        check(!hidden.hasAdjustmentSet())
+        check(hidden.findAdjustmentSet() == null)
+        check(
+            hidden
+                .checkAdjustment()
+                .diagnostics
+                .single { !it.isAdvisory }
+                .path == path,
+        )
+
+        val observed = Dagitty.read("dag { X -> Y U -> { X Y } X -> M -> Y }").graph
+        val question = observed.totalEffect(observed["X"], observed["Y"])
+        check(question.minimalAdjustmentSets(1).sets.single() == listOf(observed["U"]))
+        check(question.optimalAdjustmentSet() == listOf(observed["U"]))
+        check(
+            observed
+                .impliedIndependencies(1)
+                .statements
+                .single()
+                .given == listOf(observed["X"]),
+        )
     }
 
     private fun useDataFrames() {
