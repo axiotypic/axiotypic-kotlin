@@ -1,0 +1,245 @@
+package com.axiotypic.studydesigner.causal
+
+import java.util.concurrent.CancellationException
+import kotlin.math.sqrt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class CausalAnalystTest {
+    private val analyst = CausalAnalyst()
+
+    private fun study(body: String) = GraphFile.read("dag { T [e] Y [o] $body }").inputs
+
+    private fun direct(effect: Double) =
+        CausalInputs(
+            CausalGraph(listOf(GraphVariable(8, "Y"), GraphVariable(3, "T")), listOf(GraphArrow(3, 8, effect))),
+            cause = 3,
+            outcome = 8,
+        )
+
+    @Test
+    fun `the regression test uses the residual spread and degrees of freedom`() {
+        val plan = RegressionTestPlan(Regression(0.2, 0.7969435661444588), 2)
+        val (test, size) = plan.at(150)
+        val result = test.result(size, 0.2)
+        assertEquals(146.0, result.degreesOfFreedom)
+        assertEquals(0.7969435661444588 / sqrt(145.0), result.standardError, 1e-12)
+        assertEquals(0.8513043590, result.power, 1e-9)
+        assertEquals(132, plan.findSize(0.8))
+        assertTrue(plan.power(131) < 0.8 && plan.power(132) >= 0.8)
+        assertFailsWith<IllegalArgumentException> { plan.power(5) }
+        assertEquals(6, RegressionTestPlan(Regression(-10.0, 1.0), 2).findSize(0.8))
+        val small = RegressionTestPlan(Regression(0.01, 1.0), 2)
+        val limit = small.power(100_000)
+        assertEquals(100_000, small.findSize(limit))
+        assertNull(small.findSize(limit + 1e-8))
+    }
+
+    @Test
+    fun `the direction changes the coefficient while zero and tiny effects have no size`() {
+        val up = analyst.analyze(direct(0.3)).current
+        val down = analyst.analyze(direct(-0.3)).current
+        assertEquals(-0.3, down.coefficient)
+        assertEquals(up.power, down.power)
+        assertEquals(up.peopleNeeded, down.peopleNeeded)
+        for (effect in listOf(0.0, 1e-9, -1e-9)) {
+            val choice = analyst.analyze(direct(effect)).current
+            assertEquals(NoSize.NO_EFFECT, choice.noSize)
+            assertNull(choice.peopleNeeded)
+            assertEquals(0.025, assertNotNull(choice.power), 1e-7)
+        }
+        assertEquals(NoSize.OVER_LIMIT, analyst.analyze(direct(1.1e-9)).current.noSize)
+    }
+
+    @Test
+    fun `the graph decides validity even when bias happens to be zero`() {
+        val editor = GraphEditor(study("G -> T G -> Y T -> Y"))
+        editor.setEffect(2, 0, 0.0)
+        val result = analyst.analyze(editor.inputs)
+        assertEquals(result.effect, result.current.coefficient)
+        assertFalse(result.current.isValid)
+        assertEquals(NoSize.BIASED, result.current.noSize)
+        assertNull(result.current.peopleNeeded)
+        assertEquals(listOf(2), result.best?.adjusted)
+        assertEquals(listOf(GraphArrow(0, 1)), result.effectArrows)
+        assertEquals(2, result.mainFault?.fix)
+    }
+
+    @Test
+    fun `less than a thousandth of unexplained variance withholds every estimate`() {
+        assertNull(analyst.analyze(direct(0.99949)).impossible)
+        val editor = GraphEditor(study("G -> T G -> Y T -> Y"))
+        editor.setEffect(2, 0, 0.9995)
+        val result = analyst.analyze(editor.inputs)
+        assertEquals(0, result.impossible?.variable)
+        assertEquals(0.9995 * 0.9995, result.impossible?.explained)
+        assertNull(result.effect)
+        assertEquals(listOf(true, false), result.choices.map { it.isValid })
+        assertEquals(ChoiceFaultKind.COMMON_CAUSE, result.mainFault?.kind)
+        for (choice in result.choices) {
+            assertNull(choice.coefficient)
+            assertNull(choice.spread)
+            assertNull(choice.power)
+            assertNull(choice.peopleNeeded)
+            assertEquals(NoSize.IMPOSSIBLE, choice.noSize)
+        }
+    }
+
+    @Test
+    fun `ten eligible variables give every subset with stable ties in declaration order`() {
+        val variables = (12 downTo 0).map { GraphVariable(it, "V$it", isMeasured = it != 0) }
+        val result = analyst.analyze(CausalInputs(CausalGraph(variables), 12, 11, listOf(1, 10)))
+        assertTrue(result.hasAllChoices)
+        assertEquals(1024, result.choices.size)
+        assertEquals(
+            1024,
+            result.choices
+                .map { it.adjusted }
+                .distinct()
+                .size,
+        )
+        assertEquals(listOf(10, 1), result.current.adjusted)
+        assertEquals(emptyList(), result.best?.adjusted)
+        assertEquals(
+            (10 downTo 1).toList(),
+            result.choices
+                .drop(1)
+                .take(10)
+                .map { it.adjusted.single() },
+        )
+        assertEquals(listOf(10, 9), result.choices[11].adjusted)
+    }
+
+    @Test
+    fun `a tie in required size goes to higher power before declaration order`() {
+        val editor = GraphEditor(study("T -> Y A -> Y B -> Y"))
+        editor.setEffect(3, 1, 0.200001)
+        val singles = analyst.analyze(editor.inputs).choices.filter { it.adjusted.size == 1 }
+        assertEquals(listOf(3, 2), singles.map { it.adjusted.single() })
+        assertEquals(assertNotNull(singles.first().peopleNeeded), singles.last().peopleNeeded)
+        assertTrue(assertNotNull(singles.first().power) > assertNotNull(singles.last().power))
+        // Differences that vanish at twelve decimal places do not break the tie.
+        editor.setEffect(3, 1, 0.20000000000000004)
+        val tied = analyst.analyze(editor.inputs).choices.filter { it.adjusted.size == 1 }
+        assertEquals(listOf(2, 3), tied.map { it.adjusted.single() })
+    }
+
+    @Test
+    fun `only arrows on a directed path contribute to the tutoring effect`() {
+        val analysis = analyst.analyze(tutoringStudy())
+        assertEquals(0.12 + 0.4 * 0.2, analysis.effect)
+        assertEquals(setOf(3 to 4, 4 to 5, 3 to 5), analysis.effectArrows.map { it.from to it.to }.toSet())
+        val reversed = analyst.analyze(study("Y -> T"))
+        assertTrue(reversed.effectArrows.isEmpty())
+        assertEquals(ChoiceFaultKind.REVERSED, reversed.obstacle?.kind)
+        val mediated = analyst.analyze(study("T -> M M -> Y M -> K K [adjusted]"))
+        val fault = assertNotNull(mediated.mainFault)
+        assertEquals(ChoiceFaultKind.MEDIATOR_RESULT, fault.kind)
+        assertEquals(listOf(2), fault.sources)
+        assertEquals(3, fault.fix)
+    }
+
+    @Test
+    fun `random assignment can increase the outcome spread and shrink the standardized effect`() {
+        val editor = GraphEditor(tutoringStudy())
+        editor.setMeasured(0, false)
+        editor.setEffect(0, 5, -0.4)
+        val random = analyst.analyze(editor.inputs).remedies.single { it.isRandom }
+        assertTrue(
+            random.inputs.graph.arrows
+                .none { it.to == 3 },
+        )
+        // Removing the negative cross term raises the score variance from 1 to 1.064.
+        assertEquals(
+            0.116335,
+            random.inputs.graph
+                .arrow(3, 5)
+                .effect,
+        ) // 0.12 / sqrt(1.064), to six decimals
+        assertEquals(168, random.choice.peopleNeeded)
+        assertEquals(0.7545383097220896, assertNotNull(random.choice.power), 1e-5)
+    }
+
+    @Test
+    fun `above ten include the first fifty minimal sets plus the optimum and current choice`() {
+        // Each of six paths can be blocked at A or B. The optimum uses all B variables,
+        // which is the last of the 64 minimal sets and outside the first fifty.
+        val body = (1..6).joinToString(" ") { "A$it -> T A$it -> B$it B$it -> Y" }
+        val graph = study("T -> Y $body").graph
+        val current = listOf(2, 4)
+        val inputs = CausalInputs(graph, 0, 1, current)
+        val result = analyst.analyze(inputs)
+        val firstFifty =
+            (0 until 50).map { mask ->
+                (0..5).map { i -> 2 + 2 * i + ((mask shr (5 - i)) and 1) }
+            }
+        val optimum = (3..13 step 2).toList()
+        val all = (2..13).toList()
+        val expected = firstFifty + listOf(optimum, all, current, emptyList()) + all.map { listOf(it) }
+        assertFalse(result.hasAllChoices)
+        assertEquals(4096, result.choiceCount)
+        assertEquals(expected.size, result.choices.size)
+        assertEquals(expected.toSet(), result.choices.map { it.adjusted }.toSet())
+        assertEquals(optimum, result.best?.adjusted)
+        assertEquals(current, result.current.adjusted)
+    }
+
+    @Test
+    fun `a partial list of predictions is distinct from the comparison limit`() {
+        val graph = CausalGraph((0..14).map { GraphVariable(it, "V$it") })
+        val result = analyst.analyze(CausalInputs(graph, 0, 1))
+        assertFalse(result.hasAllPredictions)
+        assertEquals(100, result.predictions.size)
+        assertEquals(100, result.predictions.distinct().size)
+        assertEquals(Prediction(0, 1, emptyList()), result.predictions.first())
+        assertEquals(14, result.choices.size)
+    }
+
+    @Test
+    fun `a hidden variable can make it wrong both to adjust and to omit`() {
+        val result = analyst.analyze(study("A [latent] B [latent] A -> T A -> C B -> C B -> Y C -> T T -> Y"))
+        assertFalse(result.hasAnswer)
+        assertNull(result.best)
+        val obstacle = assertNotNull(result.obstacle)
+        assertEquals(ChoiceFaultKind.COLLIDER, obstacle.kind)
+        assertNull(obstacle.fix)
+        assertEquals(listOf("A", "B"), obstacle.sources.map { result.inputs.graph[it].name })
+    }
+
+    @Test
+    fun `when no single measurement works try them all and preserve positions in both remedies`() {
+        val inputs = study("A [latent] B [latent] A -> T A -> Y B -> T B -> Y T -> Y")
+        val first = analyst.analyze(inputs)
+        assertEquals(listOf(false, true), first.remedies.map { it.isRandom })
+        assertTrue(first.remedies.all { it.measured == null && it.choice.isValid })
+        val editor = GraphEditor(inputs)
+        editor.move(2, 0.1, 0.9)
+        val moved = analyst.analyze(editor.inputs)
+        assertSame(first.current, moved.current)
+        assertSame(editor.inputs, moved.inputs)
+        for (remedy in moved.remedies) {
+            assertEquals(0.1, remedy.inputs.graph[2].x)
+            assertEquals(0.9, remedy.inputs.graph[2].y)
+            assertEquals(!remedy.isRandom, remedy.inputs.graph[2].isMeasured)
+            assertEquals(remedy.choice, CausalAnalyst().analyze(remedy.inputs).current)
+        }
+        editor.setPlan(200.0, 80.0)
+        assertNotEquals(first.current.power, analyst.analyze(editor.inputs).current.power)
+    }
+
+    @Test
+    fun `reject incomplete inputs and never cache a canceled comparison`() {
+        assertFailsWith<IllegalArgumentException> { analyst.analyze(CausalInputs()) }
+        val inputs = study("T -> Y A B C D")
+        var checks = 0
+        assertFailsWith<CancellationException> { analyst.analyze(inputs) { ++checks == 5 } }
+        assertEquals(16, analyst.analyze(inputs).choices.size)
+    }
+}

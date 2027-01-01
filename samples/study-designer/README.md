@@ -57,6 +57,57 @@ The core tests read the [shared file cases](../../test-data/axiotypic-dotnet/stu
 at the revision in [source.json](../../test-data/axiotypic-dotnet/source.json). They compare the saved
 content, the reasons for refusing files and the line and column of DAGitty errors.
 
+## Compare adjustments in the core
+
+Which variables should a study hold fixed to estimate the total effect of tutoring on a score?
+The example assumes that prior grade affects both tutoring and the score. Exam version also affects
+the score. Use the same graph to compare all 32 ways of adjusting for the five other variables.
+
+```kotlin
+import com.axiotypic.studydesigner.causal.CausalAnalyst
+import com.axiotypic.studydesigner.causal.tutoringStudy
+
+val study = tutoringStudy()
+val result = CausalAnalyst().analyze(study)
+val best = checkNotNull(result.best)
+best.adjusted.map { study.graph[it].name } // [Prior grade, Exam version]
+best.peopleNeeded // 132
+result.choices.first { it.adjusted.isEmpty() }.coefficient // about 0.36
+```
+
+| Variables held fixed | Expected coefficient | Power at 150 people | People for 80% power |
+| --- | ---: | ---: | ---: |
+| Prior grade and exam version | 0.20 | 85.13% | 132 |
+| Prior grade | 0.20 | 72.74% | 178 |
+| None | 0.36 | 99.64% | No recommendation |
+
+The graph gives a direct effect of 0.12 and an effect through practice of 0.4 × 0.2. Together they
+give 0.20 standard deviations. Without adjustment, the regression also picks up differences in prior
+grade. Its high power concerns the biased estimate of 0.36. Adding people cannot remove that bias.
+Holding exam version fixed as well as grade reduces the unexplained variation in scores.
+
+The calculation assumes linear effects, independent normal errors and unit variance for each variable.
+It uses the graph alone. A Cholesky factorization of the covariance matrix separates the variation
+left after adjustment. The spread is the residual standard deviation of the outcome after fitting all
+predictors divided by that of the cause after fitting the adjustment variables. With `n` people and
+`k` adjustment variables, the one-sided t test uses `spread / sqrt(n - k - 3)` as its planned standard
+error, `n - k - 2` degrees of freedom and a significance level of 0.025. The size search runs from
+`k + 4` to 100,000 people.
+
+Check `choice.isValid` even when the coefficient agrees with the total effect. The graph decides
+validity. If any variable has less than 0.1% unexplained variance, `result.impossible` identifies it.
+The graph checks still run and the estimates are absent. If no measured choice works, `result.remedies`
+offers changes that would work, such as measuring a hidden cause or assigning tutoring at random.
+
+With more than ten eligible variables, the core checks the current choice, the empty choice, each
+variable alone, up to 50 minimal sets, the optimal set when available and the measured ancestors of
+either endpoint that do not follow from the cause. Check `hasAllChoices` before assuming that the
+best choice wins over every subset. The core returns up to 100 predicted independencies and marks
+that list separately with `hasAllPredictions`.
+
+The tests compare the [shared analyses](../../test-data/axiotypic-dotnet/study-designer-graphs.json)
+and [Cholesky factors](../../test-data/axiotypic-dotnet/linear_algebra.json) with .NET.
+
 ## Run the app
 
 Install Android SDK Platform 37 and Platform Tools. Set `ANDROID_HOME` to the SDK folder, add its
