@@ -6,6 +6,7 @@ calculations.
 
 | Library | What it does |
 | --- | --- |
+| [`axiotypic-causal`](axiotypic-causal/README.md) | Builds causal graphs, finds paths between variables and reads DAGitty text |
 | [`axiotypic-data-frames`](axiotypic-data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
 | [`axiotypic-statistics`](axiotypic-statistics/README.md) | Summarizes a sample, and estimates a rate, a growth rate or a straight line with confidence intervals |
 
