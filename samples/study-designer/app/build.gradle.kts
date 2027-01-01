@@ -82,7 +82,7 @@ abstract class WriteNotices : DefaultTask() {
         output.file("licenses.txt").get().asFile.printWriter().use { writer ->
             writer.println(license.get().asFile.readText())
             writer.println(
-                "Kotlin standard library, JetBrains annotations and Apache Commons use the Apache License 2.0.",
+                "Kotlin standard library, kotlinx.serialization, JetBrains annotations and Apache Commons use the Apache License 2.0.",
             )
             for (text in texts) {
                 writer.println()

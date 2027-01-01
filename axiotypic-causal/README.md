@@ -92,4 +92,5 @@ nested groups. The whole input can have 1,000,000 UTF-16 code units.
 
 Invalid or unsupported input throws `DagittyFormatException`. Its `line` and `column` start at one. A column counts
 UTF-16 code units, with a tab counting as one. The message omits the input so an app can show it without repeating
-a variable name.
+a variable name. Use `problem` to distinguish syntax errors, unsupported arrows, arrows to the same variable,
+repeated arrows and cycles without reading the message.

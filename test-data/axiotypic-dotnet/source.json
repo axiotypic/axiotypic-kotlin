@@ -15,5 +15,13 @@
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/statistics.json"
+  ],
+  "additionalSources": [
+    {
+      "commit": "8cbc46492b19fc04d21d8d33a9a201b4f962f6007ea553d3436386d09a266a90",
+      "files": [
+        "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-files.json"
+      ]
+    }
   ]
 }

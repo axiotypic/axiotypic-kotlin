@@ -8,6 +8,22 @@ import kotlin.test.assertTrue
 
 class DagittyTest {
     @Test
+    fun `apps can identify a bad arrow without interpreting the message`() {
+        val errors =
+            mapOf(
+                "A ->" to DagittyProblem.SYNTAX,
+                "A <-> B" to DagittyProblem.UNSUPPORTED_ARROW,
+                "A -> A" to DagittyProblem.SELF_ARROW,
+                "A -> B A -> B" to DagittyProblem.REPEATED_ARROW,
+                "A -> B -> A" to DagittyProblem.CYCLE,
+            )
+        for ((text, problem) in errors) {
+            val error = assertFailsWith<DagittyFormatException> { Dagitty.read("dag { $text }") }
+            assertEquals(problem, error.problem)
+        }
+    }
+
+    @Test
     fun `roles follow first appearance and later positions replace earlier ones`() {
         val document =
             Dagitty.read(

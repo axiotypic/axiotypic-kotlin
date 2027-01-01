@@ -8,7 +8,9 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":axiotypic-causal"))
     implementation(project(":axiotypic-statistics"))
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(kotlin("test"))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
