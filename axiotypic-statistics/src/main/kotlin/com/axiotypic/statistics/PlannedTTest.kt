@@ -137,7 +137,8 @@ public class PlannedTTest(
                 exaggeration = total / power / distance
             }
         }
-        return PlannedTTestResult(error, rule.df, direction * rule.critical * error, power, wrongSign, exaggeration)
+        val cutoff = direction * rule.effect(rule.critical)
+        return PlannedTTestResult(error, rule.df, cutoff, power, wrongSign, exaggeration)
     }
 
     /** The difference closest to zero giving power [target]. Negative for a test for a decrease. */
