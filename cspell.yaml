@@ -30,6 +30,7 @@ overrides:
       - /<!-- BEGIN [\s\S]*<!-- END /g
 words:
   - androidtest
+  - atanh
   - avdmanager
   - axiotypic
   - cmdline
@@ -39,11 +40,16 @@ words:
   - foojay
   - frankbuckley
   - getprop
+  - Lentz
+  - noncentrality
+  - nonpositive
   - objectweb
   - Remapper
   - sdkmanager
   - significand
   - swiftshader
+  - Temme
   - temurin
   - udevadm
+  - underflows
   - vararg
