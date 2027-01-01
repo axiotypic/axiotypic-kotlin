@@ -19,4 +19,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    val cases =
+        rootProject.fileTree("test-data/axiotypic-dotnet") {
+            include("linear_algebra.json", "study-designer-*.json")
+        }
+    inputs.files(cases).withPathSensitivity(PathSensitivity.RELATIVE)
 }
