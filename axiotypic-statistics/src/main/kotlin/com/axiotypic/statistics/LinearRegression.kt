@@ -88,7 +88,7 @@ public data class LinearRegression internal constructor(
             val predictors = x.toSample()
             val responses = y.toSample()
             val degreesOfFreedom = x.size - if (includeIntercept) 2 else 1
-            return if ((predictors + responses).all { it.isFinite() }) {
+            return if (predictors.allFinite() && responses.allFinite()) {
                 fit(ExactSample(predictors), ExactSample(responses), degreesOfFreedom, includeIntercept)
             } else {
                 LinearRegression(

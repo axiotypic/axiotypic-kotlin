@@ -84,7 +84,7 @@ internal fun sumOfProducts(
     x: DoubleArray,
     y: DoubleArray,
 ): Double {
-    if (!(x + y).all { it.isFinite() }) return x.indices.sumOf { x[it] * y[it] }
+    if (!x.allFinite() || !y.allFinite()) return x.indices.sumOf { x[it] * y[it] }
     val exactX = ExactSample(x)
     val exactY = ExactSample(y)
     val sum = x.indices.sumOf { exactX.counts[it] * exactY.counts[it] }
@@ -92,7 +92,12 @@ internal fun sumOfProducts(
 }
 
 /** Reads a sample. A missing value becomes NaN. */
-internal fun Collection<Number?>.toSample(): DoubleArray = map { it?.toDouble() ?: Double.NaN }.toDoubleArray()
+internal fun Collection<Number?>.toSample(): DoubleArray {
+    val values = iterator()
+    return DoubleArray(size) { values.next()?.toDouble() ?: Double.NaN }
+}
+
+internal fun DoubleArray.allFinite(): Boolean = all { it.isFinite() }
 
 private const val FRACTION_BITS = 52
 private const val EXPONENT_BIAS = 1075
