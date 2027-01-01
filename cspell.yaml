@@ -28,6 +28,13 @@ overrides:
     ignoreRegExpList:
       # The block copied from axiotypic/standards
       - /<!-- BEGIN [\s\S]*<!-- END /g
+  - filename: ['.github/workflows/ci.yml', 'cspell.yaml']
+    # Android shell commands used to start and inspect the sample.
+    words:
+      - keyevent
+      - keyguard
+      - uiautomator
+      - wakeup
 words:
   - androidtest
   - avdmanager
@@ -41,8 +48,6 @@ words:
   - foojay
   - frankbuckley
   - getprop
-  - keyevent
-  - keyguard
   - objectweb
   - println
   - Remapper
@@ -52,6 +57,4 @@ words:
   - swiftshader
   - temurin
   - udevadm
-  - uiautomator
   - vararg
-  - wakeup
