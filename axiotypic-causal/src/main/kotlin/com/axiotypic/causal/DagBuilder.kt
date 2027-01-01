@@ -36,7 +36,9 @@ public class DagBuilder {
         id: String,
         latent: Boolean,
     ): DagVariable {
-        require(id.isNotBlank()) { "A variable ID cannot be blank." }
+        // .NET counts NEXT LINE as whitespace and excludes the four information separators.
+        val blank = id.all { it == '\u0085' || (it.isWhitespace() && it !in '\u001c'..'\u001f') }
+        require(!blank) { "A variable ID cannot be blank." }
         require(ids.add(id)) { "Two variables have the same ID." }
         return DagVariable(variables.size, id, latent).also { variables.add(it) }
     }

@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 class DagTest {
     @Test
-    fun `the order starts with roots and breaks ties by declaration`() {
+    fun `the topological order starts with roots in declaration order`() {
         val builder = DagBuilder()
         val a = builder.observed("A")
         val b = builder.latent("B")
@@ -55,6 +55,17 @@ class DagTest {
         assertFailsWith<IllegalArgumentException> { builder.observed(" ") }
         assertFailsWith<IllegalArgumentException> { builder.latent("B") }
         assertFailsWith<IllegalArgumentException> { builder.arrow(b, a).build() }
+    }
+
+    @Test
+    fun `the builder uses Unicode whitespace to check for blank IDs`() {
+        val builder = DagBuilder()
+        assertFailsWith<IllegalArgumentException> { builder.observed(" \u0085\t") }
+        for (separator in '\u001c'..'\u001f') {
+            val id = separator.toString()
+            val variable = builder.latent(id)
+            assertSame(variable, builder.build()[id])
+        }
     }
 
     @Test

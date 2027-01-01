@@ -96,13 +96,9 @@ internal class DagittyReader(
             for (b in right) {
                 if (a == b) location.fail("A variable cannot point to itself.", DagittyProblem.SELF_ARROW)
                 val arrow = if (reverse) Arrow(b, a) else Arrow(a, b)
-                val previous = arrows.put(arrow, location)
+                val previous = arrows.put(arrow, location) ?: continue
                 // An inner group is processed before the arrow that leads to it.
-                if (previous !=
-                    null
-                ) {
-                    maxOf(previous, location).fail("The graph repeats an arrow.", DagittyProblem.REPEATED_ARROW)
-                }
+                maxOf(previous, location).fail("The graph repeats an arrow.", DagittyProblem.REPEATED_ARROW)
             }
         }
     }

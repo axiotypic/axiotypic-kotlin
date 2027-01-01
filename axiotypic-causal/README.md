@@ -24,7 +24,8 @@ graph.canReach(score, tutoring) // false
 ```
 
 An observed variable is one the study can measure. A latent variable is one it cannot measure. Both take part in
-the graph. Each variable needs a unique, nonblank ID. IDs are case sensitive.
+the graph. Each variable needs a unique, case-sensitive ID. Like the .NET builder, `DagBuilder` rejects empty IDs
+and IDs that contain only Unicode whitespace. It keeps any spaces in a nonblank ID.
 
 Use variables from the same builder. The builder rejects duplicate arrows and arrows from a variable to itself.
 `build()` rejects a cycle, where following arrows leads back to the start. These errors throw
@@ -150,7 +151,8 @@ variable with `latent`. The reader records `adjusted` without deciding whether t
 
 Use letters A to Z or a to z, digits, underscores and dots for a bare ID. It can start with a minus sign.
 Put double quotes around names with spaces or other characters. Use `\"` for a quote within a name.
-The reader rejects reserved names such as `graph` and `node`, even in quotes.
+The reader rejects reserved names such as `graph` and `node`, even in quotes. Quoted IDs cannot contain line
+breaks or ASCII control characters.
 
 Write `pos` as a quoted pair of decimal numbers. The last position for a variable wins. Brackets after an arrow
 chain apply to the arrow. The reader leaves out arrow positions and graph bounding boxes and records each omission
