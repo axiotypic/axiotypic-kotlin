@@ -55,6 +55,53 @@ The rate is an average over the whole period, so it does not show whether the gr
 | Every gain is zero | The rate is zero. The standard error, the dispersion and both limits are NaN, because nothing shows how much a gain varies. |
 | There are fewer than two gains, a gain is negative, or a time is not positive | `estimate` throws `IllegalArgumentException`. If a total can fall, this method does not suit it. |
 
+## Draw a simulated study
+
+`StudyDraws` generates normally distributed scores for one study. A seed is the starting number for a
+reproducible sequence of draws. A replicate is one repetition of the study at a given size, numbered from zero.
+
+```kotlin
+import com.axiotypic.statistics.StudyChainRandom
+import com.axiotypic.statistics.StudyDraws
+
+val study = StudyDraws.twoGroups(
+    seed = 1702uL,
+    size = 70,
+    replicate = 0,
+    gain = 5.0,
+    standardDeviation = 10.0,
+)
+
+study.analysisSeed // 11625682118749328233uL
+study.usual!!.size // 70
+study.changed.size // 70
+
+val chain = StudyChainRandom(study.analysisSeed, chain = 0)
+val probability = chain.nextDouble()
+val standardNormal = chain.nextNormal()
+```
+
+For two groups, the means lie half a gain on either side of zero. The example uses means of -2.5 and 2.5.
+`oneGroup` draws scores with the gain as their mean and leaves `usual` null. Use it for paired changes too.
+The standard deviation of the scores must be positive and finite.
+
+For an uncertain gain, pass a positive, finite `gainStandardDeviation`. The study draws its true gain once
+from a normal distribution centered on `gain`. Omit this argument for a fixed gain, including zero.
+Give the analysis the scores and `analysisSeed`. Use `trueGain` later to check what the analysis found.
+
+### Repeat a study
+
+The seed, size and replicate select a Philox stream using the same rule as .NET Study Designer. The first
+64 bits give the analysis seed. Next comes the gain draw if needed, then all the usual scores if there are two
+groups, then all the changed scores. Changing the number of workers or the order of sizes leaves the draws
+unchanged on the same device. Use one `StudyChainRandom` per chain, indexed from zero within the study.
+Starting a new instance at the same index replays that chain's draws.
+
+Keep seeds as `ULong` or decimal text. Converting to `Double` can lose digits above 2^53.
+The [shared cases](../test-data/axiotypic-dotnet/study-designer-simulation.json) require exact seeds and
+allow an absolute difference of 1e-12 for gains and scores. Rounding can differ across devices.
+The library supplies random draws only. It does not fit a Bayesian model.
+
 ## When not to use a method
 
 | Method | A poor choice when |
@@ -107,7 +154,8 @@ take only about 3 ms on a desktop computer.
 
 ## Differences from .NET
 
-- Every number becomes a `Double` first. .NET adds whole numbers and decimals exactly, which matters above 2^53.
+- Summary statistics convert each value to `Double` first. .NET adds whole numbers and decimals exactly,
+  which matters above 2^53.
 - `quantile` has only the default method of .NET, which interpolates between two values.
 - The Wilson interval is the only one for a rate. The other two of .NET are poor for small samples or need both
   outcomes.
@@ -143,7 +191,7 @@ R8 needs no extra rules. This is what the library added to the download of a sma
 | What the app used | Added |
 | --- | --- |
 | `describe` and `quantile` | 4 KB |
-| Every method | 27 KB |
+| All methods available before `StudyDraws` | 27 KB |
 
 ## License of Apache Commons
 

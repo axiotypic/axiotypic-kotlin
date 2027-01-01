@@ -24,6 +24,10 @@ ignorePaths:
   - cspell-words.yaml
   - docs/agents
 overrides:
+  - filename: 'axiotypic-statistics/**/Philox.kt'
+    ignoreRegExpList:
+      # Unsigned hexadecimal constants for the generator.
+      - /\b0x[0-9a-f_]+uL?\b/g
   - filename: AGENTS.md
     ignoreRegExpList:
       # The block copied from axiotypic/standards
@@ -39,7 +43,9 @@ words:
   - foojay
   - frankbuckley
   - getprop
+  - nonfinite
   - objectweb
+  - Philox
   - Remapper
   - sdkmanager
   - significand
