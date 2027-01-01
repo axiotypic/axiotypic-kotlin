@@ -26,7 +26,12 @@ class ChainDiagnosticsTest {
     @Test
     fun `a constant distance from the median cannot hide disagreement`() {
         val stuck = listOf(DoubleArray(8) { 1.0 }, DoubleArray(8) { 2.0 })
-        assertEquals(Double.POSITIVE_INFINITY, rankDiagnostics(stuck).rHat)
+        val ranks = rankDiagnostics(stuck)
+        assertEquals(Double.POSITIVE_INFINITY, ranks.rHat)
+        // Each lag has correlation one. The rank rule stops after the first pair for halves of length four.
+        assertEquals(8.0, ranks.bulk)
+        assertEquals(8.0, ranks.tail)
+        assertEquals(16.0 / 7.0, splitDiagnostics(stuck).effectiveSampleSize)
     }
 
     @Test

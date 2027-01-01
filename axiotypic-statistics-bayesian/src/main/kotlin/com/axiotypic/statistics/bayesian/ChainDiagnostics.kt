@@ -99,7 +99,8 @@ private fun effectiveSize(
 ): Double {
     // Correlation of draws a given number of steps apart. Never pair draws across a half-chain boundary.
     fun correlation(lag: Int): Double {
-        if (lag == 0) return 1.0
+        // If each half is constant but the halves disagree, every centered product is zero.
+        if (lag == 0 || within == 0.0) return 1.0
         var products = 0.0
         for (start in centered.indices step n) {
             var sum = 0.0
