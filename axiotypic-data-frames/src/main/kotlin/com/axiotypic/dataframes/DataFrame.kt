@@ -20,7 +20,7 @@ public class DataFrame(
 
     init {
         require(name == null || name.isWellFormed) { "The name has half of a surrogate pair." }
-        require(columns.distinctBy { it.values.size }.size <= 1) { "The columns have different lengths." }
+        require(this.columns.all { it.values.size == rowCount }) { "The columns have different lengths." }
     }
 
     public val rowCount: Int get() = columns.firstOrNull()?.values?.size ?: 0
