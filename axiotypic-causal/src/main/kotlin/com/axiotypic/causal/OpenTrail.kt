@@ -78,13 +78,24 @@ internal fun Dag.findTrail(
     second: DagVariable,
     given: List<DagVariable>,
     allowColliders: Boolean = true,
+): OpenTrail? = findTrail(listOf(first), second, Routes(this, given, ::parents), allowColliders)
+
+// Start at all members together. For a front-door check, cut their outgoing arrows both here
+// and when building the routes to the variable held fixed.
+internal fun Dag.findTrail(
+    starts: List<DagVariable>,
+    second: DagVariable,
+    towardGiven: Routes,
+    allowColliders: Boolean = true,
+    cut: BooleanArray? = null,
 ): OpenTrail? {
-    val towardGiven = Routes(this, given, ::parents)
     val previous = IntArray(2 * variables.size) { -1 }
-    val start = 2 * first.index
-    previous[start] = start
     val queue = ArrayDeque<Int>()
-    queue.add(start)
+    for (first in starts) {
+        val start = 2 * first.index
+        previous[start] = start
+        queue.add(start)
+    }
 
     fun visit(
         from: Int,
@@ -103,7 +114,7 @@ internal fun Dag.findTrail(
             val path = mutableListOf(second)
             val colliders = mutableListOf<DagVariable>()
             var end = state
-            while (end != start) {
+            while (end != previous[end]) {
                 val before = previous[end]
                 val variable = variables[before / 2]
                 if (before % 2 == 1 && end % 2 == 0) colliders.add(variable)
@@ -118,7 +129,7 @@ internal fun Dag.findTrail(
         if (canGoUp) {
             for (parent in parents(at)) visit(state, 2 * parent.index)
         }
-        if (!fixed) {
+        if (!fixed && cut?.get(at.index) != true) {
             for (child in children(at)) visit(state, 2 * child.index + 1)
         }
     }

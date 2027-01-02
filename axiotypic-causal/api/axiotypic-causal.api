@@ -119,6 +119,41 @@ public final class com/axiotypic/causal/DagittyProblem : java/lang/Enum {
 	public static fun values ()[Lcom/axiotypic/causal/DagittyProblem;
 }
 
+public final class com/axiotypic/causal/FrontDoorCheck {
+	public final fun getDiagnostics ()Ljava/util/List;
+	public final fun getFormula ()Lcom/axiotypic/causal/FrontDoorFormula;
+	public final fun getHasFormula ()Z
+	public final fun getQuestion ()Lcom/axiotypic/causal/TotalEffectQuestion;
+	public final fun getVariables ()Ljava/util/List;
+}
+
+public final class com/axiotypic/causal/FrontDoorCode : java/lang/Enum {
+	public static final field LATENT_ENDPOINT Lcom/axiotypic/causal/FrontDoorCode;
+	public static final field LATENT_INPUT Lcom/axiotypic/causal/FrontDoorCode;
+	public static final field NO_CAUSAL_PATH Lcom/axiotypic/causal/FrontDoorCode;
+	public static final field NO_FRONT_DOOR_SET Lcom/axiotypic/causal/FrontDoorCode;
+	public static final field OUTCOME_BACK_DOOR Lcom/axiotypic/causal/FrontDoorCode;
+	public static final field TREATMENT_BACK_DOOR Lcom/axiotypic/causal/FrontDoorCode;
+	public static final field UNINTERCEPTED_CAUSAL_PATH Lcom/axiotypic/causal/FrontDoorCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/axiotypic/causal/FrontDoorCode;
+	public static fun values ()[Lcom/axiotypic/causal/FrontDoorCode;
+}
+
+public final class com/axiotypic/causal/FrontDoorDiagnostic {
+	public final fun getArrows ()Ljava/util/List;
+	public final fun getCode ()Lcom/axiotypic/causal/FrontDoorCode;
+	public final fun getPath ()Ljava/util/List;
+	public final fun getVariables ()Ljava/util/List;
+}
+
+public final class com/axiotypic/causal/FrontDoorFormula {
+	public final fun getExpression ()Ljava/lang/String;
+	public final fun getQuestion ()Lcom/axiotypic/causal/TotalEffectQuestion;
+	public final fun getSupportRequirement ()Ljava/lang/String;
+	public final fun getVariables ()Ljava/util/List;
+}
+
 public final class com/axiotypic/causal/IndependenceReport {
 	public final fun getStatements ()Ljava/util/List;
 	public final fun isComplete ()Z
@@ -139,7 +174,10 @@ public final class com/axiotypic/causal/OpenTrail {
 public final class com/axiotypic/causal/TotalEffectQuestion {
 	public final fun checkAdjustment (Ljava/lang/Iterable;)Lcom/axiotypic/causal/AdjustmentCheck;
 	public static synthetic fun checkAdjustment$default (Lcom/axiotypic/causal/TotalEffectQuestion;Ljava/lang/Iterable;ILjava/lang/Object;)Lcom/axiotypic/causal/AdjustmentCheck;
+	public final fun checkFrontDoor (Ljava/lang/Iterable;)Lcom/axiotypic/causal/FrontDoorCheck;
+	public static synthetic fun checkFrontDoor$default (Lcom/axiotypic/causal/TotalEffectQuestion;Ljava/lang/Iterable;ILjava/lang/Object;)Lcom/axiotypic/causal/FrontDoorCheck;
 	public final fun findAdjustmentSet ()Ljava/util/List;
+	public final fun findFrontDoorSet ()Lcom/axiotypic/causal/FrontDoorCheck;
 	public final fun getDiagnostics ()Ljava/util/List;
 	public final fun getGraph ()Lcom/axiotypic/causal/Dag;
 	public final fun getOutcome ()Lcom/axiotypic/causal/DagVariable;
