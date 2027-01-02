@@ -1,7 +1,6 @@
 package com.axiotypic.studydesigner.causal
 
 import kotlin.math.abs
-import kotlin.math.round
 import kotlin.math.sqrt
 
 /** Lower triangular L for a positive definite covariance matrix A = L times its transpose. */
@@ -114,7 +113,7 @@ internal class LinearModel(
         // Express the remaining arrows in the new standard deviations, as in the .NET graph file.
         val arrows =
             graph.arrows.filter { it.to != cause }.map {
-                val effect = round(it.effect * sd(it.from) / sd(it.to) * 1e6) / 1e6
+                val effect = it.effect * sd(it.from) / sd(it.to)
                 if (abs(effect) > 2.0) return null
                 it.copy(effect = effect)
             }

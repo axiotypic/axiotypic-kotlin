@@ -1,5 +1,7 @@
 package com.axiotypic.studydesigner
 
+import com.axiotypic.studydesigner.causal.RegressionDesign
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -9,6 +11,43 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class StudyPlannerTest {
+    @Test
+    fun `four people fall short of 92 percent power at the smallest regression significance level`() {
+        val form =
+            PlanForm(
+                design = StudyDesign.REGRESSION,
+                regression = RegressionDesign("Cause", "Outcome", emptyList(), 1.0, false),
+                gain = "1000",
+                spread = "1",
+                gainSd = null,
+                size = "4",
+                level = "0.000001",
+                target = "92",
+            )
+        val plan = StudyPlanner().plan(assertNotNull(form.inputs()))
+        // Condition on the cause and the normal error, then use the chi-squared CDF for
+        // the residual variance. Integrating those two inputs in SciPy gives these powers.
+        assertEquals(0.910557352454291, plan.result.power, 1e-9)
+        assertEquals(5, plan.sizes.power.size)
+        assertEquals(0.999976465830178, plan.sizes.power.probability, 1e-9)
+    }
+
+    @Test
+    fun `a two sided regression resolves narrow tails at the edge and inside the angle range`() {
+        val level = 1e-6
+        val test = RegressionTest(6, 2, 1.0, true, level)
+        // With two residual degrees of freedom the chance of missing both tails, given
+        // numerator N and cutoff c, is exp(-N²/c²). Averaging first over the normal error
+        // and then over the chi-squared variation in the cause gives this exact check.
+        for (gain in listOf(0.0, 1.0, 100.0, 1000.0, 10_000.0)) {
+            val miss = (1 - level) / (1 + gain * gain * level * (2 - level)).pow(1.5)
+            assertEquals(1 - miss, test.power(gain), 1e-11, "gain=$gain")
+        }
+        val result = test.result(1000.0)
+        assertEquals(0.000384899826634795, test.density(result.criticalEstimate, 1000.0), 1e-12)
+        assertEquals(807.5503913950204, result.exaggeration * result.power * 1000, 1e-8)
+    }
+
     @Test
     fun `study size cannot be rounded or read as a decimal`() {
         for (size in listOf("10,000", "2.0000000000000001")) {

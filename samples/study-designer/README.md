@@ -50,13 +50,20 @@ Try these edits on the tutoring example.
    assigning tutoring at random. Each remedy changes the graph and its adjustments in a single undo step.
 3. Restore the original example from **File**. Choose **Plan this study**. With a score SD of 10, the effect
    of 0.20 means a gain of 2 points. The planner starts with a one-sided test at 0.025. Both pages give
-   85.13% power at 150 people and require 132 people for 80% power. With an SD of 1 point for plausible gains,
-   the planner needs 231 people for 80% assurance.
+   85.12% power at 150 people and require 132 people for 80% power. With an SD of 1 point for plausible gains,
+   the planner needs 230 people for 80% assurance.
 
-The planner uses the score SD on the planning page. It uses 10 if the SD is missing or invalid, or if the gain
-would fall outside 0.000000001 to 100,000 points. The gain is positive even for a decrease. The regression
-description names the direction, the cause, the outcome and any adjustments. A transfer needs a valid choice,
-a positive spread and an absolute effect above 0.000000001 SD.
+The planner keeps the choice of a fixed or uncertain gain and the score SD from the planning page.
+It uses 10 if the SD is missing or invalid, or if the gain would fall outside 0.000000001 to 100,000 points.
+The gain is positive even for a decrease. The regression description names the direction, the cause,
+the outcome and any adjustments.
+A transfer needs a valid choice, a positive spread and an absolute effect above 0.000000001 SD.
+
+For a small study at a low significance level, the chance of finding a gain can change sharply as
+the spread of the cause varies. Kotlin checks the average again at closer intervals in that range.
+The .NET sample uses 48 fixed angles and can overstate power. With no adjustments, a spread of 1,
+a gain of 1,000 and a one-sided level of 0.000001, four people give 91.06% power. The .NET sample
+reports 92.08%. A 92% target needs five people.
 
 Tap a variable, arrow or effect to edit it. The numbers on the arrows show effects in standard deviations,
 rounded to two decimal places. The editor and saved file keep the full value. Drag a variable to move it.
@@ -155,9 +162,9 @@ result.choices.first { it.adjusted.isEmpty() }.coefficient // about 0.36
 
 | Variables held fixed | Expected coefficient | Power at 150 people | People for 80% power |
 | --- | ---: | ---: | ---: |
-| Prior grade and exam version | 0.20 | 85.13% | 132 |
-| Prior grade | 0.20 | 72.74% | 178 |
-| None | 0.36 | 99.64% | No recommendation |
+| Prior grade and exam version | 0.20 | 85.12% | 132 |
+| Prior grade | 0.20 | 72.94% | 178 |
+| None | 0.36 | 99.56% | No recommendation |
 
 The graph gives a direct effect of 0.12 and an effect through practice of 0.4 × 0.2. Together they
 give 0.20 standard deviations. Without adjustment, the regression also picks up differences in prior
@@ -168,9 +175,18 @@ The calculation assumes linear effects, independent normal errors and unit varia
 It uses the graph alone. A Cholesky factorization of the covariance matrix separates the variation
 left after adjustment. The spread is the residual standard deviation of the outcome after fitting all
 predictors divided by that of the cause after fitting the adjustment variables. With `n` people and
-`k` adjustment variables, the one-sided t test uses `spread / sqrt(n - k - 3)` as its planned standard
-error, `n - k - 2` degrees of freedom and a significance level of 0.025. The size search runs from
-`k + 4` to 100,000 people.
+`k` adjustment variables, the one-sided t test uses `n - k - 2` degrees of freedom and a significance
+level of 0.025. The graph searches from `k + 4` to 100,000 people.
+
+Some studies have less variation in the cause than others, so they estimate its effect less precisely.
+Both pages average power over this variation. The standard error in each study is the spread divided by
+the square root of a chi-squared variable with `n - k - 1` degrees of freedom. The displayed standard
+error, `spread / sqrt(n - k - 3)`, is the square root of the average squared standard error.
+When the gain is uncertain, assurance also averages over plausible gains. A zero or negative gain
+contributes nothing to assurance.
+
+Assigning the cause at random can change the standard deviations of other variables. The graph
+recalculates the arrows in those units and keeps their full precision so paths that cancel still cancel.
 
 Check `choice.isValid` even when the coefficient agrees with the total effect. The graph decides
 validity. If any variable has less than 0.1% unexplained variance, `result.impossible` identifies it.

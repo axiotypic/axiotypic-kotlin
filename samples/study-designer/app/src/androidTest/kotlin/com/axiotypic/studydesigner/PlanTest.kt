@@ -173,7 +173,7 @@ class PlanTest : Instrumentation() {
                 check(view(R.id.variables).isFocusable && view(R.id.arrows).isFocusable)
                 view(R.id.copy_graph).performClick()
                 val clip = checkNotNull(clipboard.primaryClip).getItemAt(0)
-                check("85.13%" in clip.text.toString() && "132" in checkNotNull(clip.htmlText))
+                check("85.12%" in clip.text.toString() && "132" in checkNotNull(clip.htmlText))
                 val original = GraphFile.write(graph.editor.inputs)
 
                 fun drag(end: Int) {
@@ -279,8 +279,15 @@ class PlanTest : Instrumentation() {
             check(field(R.id.gain).text.toString() == "2" && field(R.id.gain_sd).text.toString() == "1")
             check(field(R.id.level).text.toString() == "0.025" && !(view(R.id.two_sided) as CheckBox).isChecked)
             check("Prior grade, Exam version" in (view(R.id.regression) as TextView).text)
+            check(!(view(R.id.uncertain) as CheckBox).isChecked)
+            check(!view(R.id.gain_sd).isShown)
+            checkCharts(3)
+            view(R.id.uncertain).performClick()
+        }
+        waitForPlan()
+        ui {
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
-            check(labels.toList().containsAll(listOf("85.13%", "132", "231")))
+            check(labels.toList().containsAll(listOf("85.12%", "132", "230")))
         }
     }
 

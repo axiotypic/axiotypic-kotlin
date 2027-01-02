@@ -31,6 +31,20 @@ class NoncentralStudentTTest {
     }
 
     @Test
+    fun `central tails agree with the integral on both sides of the direct calculation limit`() {
+        for (df in listOf(2.0, 5.0, 64.0, 293.0, 2_000_001.0, 1e15)) {
+            val central = NoncentralStudentT(df, 0.0)
+            // A shift this small has no measurable effect but uses the noncentral integral.
+            val integral = NoncentralStudentT(df, 1e-25)
+            for (x in listOf(0.001, 2.0, 8.0, 37.0, 37.01, 1000.0, 100_000.0, 100_001.0)) {
+                val expected = integral.upperProbability(x)
+                assertEquals(expected, central.upperProbability(x), expected * 1e-12, "df=$df, x=$x")
+                assertEquals(expected, central.cumulativeProbability(-x), expected * 1e-12, "df=$df, x=$x")
+            }
+        }
+    }
+
+    @Test
     fun `a tiny upper probability survives the intermediate calculations`() {
         val p = Double.MIN_VALUE
         // For two degrees of freedom the upper tail is 1 / (2 x²) to the precision available here.

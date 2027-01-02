@@ -162,7 +162,7 @@ class PlanReferenceTest {
         val report = graph.report()
         assertTrue("&lt;x&gt; &amp;" in report.html)
         assertTrue("\\|" in report.markdown)
-        assertTrue("85.13%" in report.markdown && "132" in report.html)
+        assertTrue("85.12%" in report.markdown && "132" in report.html)
         val form = assertNotNull(graph.analysis.toPlan(10.0))
         val regression = StudyPlanner().plan(assertNotNull(form.inputs()))
         val samples = listOf(graph.code() to report.markdown, regression.code to regression.report.markdown)
@@ -213,7 +213,7 @@ class PlanReferenceTest {
                 val test = PlannedTTest(input.design.test, input.spread, input.alternative, input.level)
                 val expected =
                     listOfNotNull(
-                        plan.result,
+                        test.result(input.size, input.gain),
                         test.findSize(input.target, input.gain),
                         plan.assurance ?: plan.smallestGain,
                         input.gainSd?.let { test.findSize(input.target, NormalEffects(input.gain, it)) },

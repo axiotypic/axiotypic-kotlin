@@ -60,6 +60,7 @@ overrides:
   - filename: ['samples/study-designer/core/**/*.kt', 'cspell.yaml']
     words:
       - dotless
+      - exponentiating
     ignoreRegExpList:
       # A Unicode escape in a Kotlin or JSON string.
       - /\\u[0-9a-fA-F]{4}/g
