@@ -7,9 +7,9 @@ import kotlin.math.sqrt
 /**
  * A sample of finite numbers as whole [counts] of a unit, which is 2 to the power of minus [places].
  *
- * Every `Double` is a whole number times a power of two, so sums and products of the counts never round. Only [divide]
- * rounds, once, at the end. A sum of `Double` would round at each step, which can hide the scatter around a line or
- * invent some. It could also overflow.
+ * Every `Double` is a whole number times a power of two, so sums and products of the counts are exact. [divide]
+ * converts the result back to a `Double`. Rounding at each step could hide the scatter around a line or invent some.
+ * It could also overflow.
  */
 internal class ExactSample(
     values: DoubleArray,
@@ -54,14 +54,20 @@ internal fun divide(
     squareRoot: Boolean = false,
 ): Double {
     if (numerator.signum() == 0) return 0.0
-    // Get 60 to 62 bits of the quotient. An even shift has a whole square root.
     val size = numerator.abs().bitLength() - denominator.bitLength()
-    val shift = 60 - (size and 1.inv())
-    val (quotient, rest) =
-        numerator
-            .abs()
-            .shiftLeft(shift.coerceAtLeast(0))
-            .divideAndRemainder(denominator.shiftLeft((-shift).coerceAtLeast(0)))
+    // For a possible subnormal result, divide in units of Double.MIN_VALUE. Rounding to a Double before
+    // scaling could turn a value just off the midpoint into a tie. These counts fit in 53 bits.
+    val tiny = !squareRoot && size + exponent <= java.lang.Double.MIN_EXPONENT
+    // Otherwise get 60 to 62 bits of the quotient. An even shift has a whole square root.
+    val shift = if (tiny) exponent + FRACTION_BITS - java.lang.Double.MIN_EXPONENT else 60 - (size and 1.inv())
+    val divisor = denominator.shiftLeft((-shift).coerceAtLeast(0))
+    val (quotient, rest) = numerator.abs().shiftLeft(shift.coerceAtLeast(0)).divideAndRemainder(divisor)
+    if (tiny) {
+        val half = rest.shiftLeft(1).compareTo(divisor)
+        val roundUp = half > 0 || (half == 0 && quotient.testBit(0))
+        val units = if (roundUp) quotient.toLong() + 1 else quotient.toLong()
+        return numerator.signum() * (units * Double.MIN_VALUE)
+    }
     // An odd last bit stands for the rest. Without it, a quotient just past the middle of two numbers would round down.
     val bits = if (rest.signum() == 0) quotient.toLong() else quotient.toLong() or 1
     val value =
@@ -78,7 +84,7 @@ internal fun sumOfProducts(
     x: DoubleArray,
     y: DoubleArray,
 ): Double {
-    if (!(x + y).all { it.isFinite() }) return x.indices.sumOf { x[it] * y[it] }
+    if (!x.allFinite() || !y.allFinite()) return x.indices.sumOf { x[it] * y[it] }
     val exactX = ExactSample(x)
     val exactY = ExactSample(y)
     val sum = x.indices.sumOf { exactX.counts[it] * exactY.counts[it] }
@@ -86,7 +92,12 @@ internal fun sumOfProducts(
 }
 
 /** Reads a sample. A missing value becomes NaN. */
-internal fun Collection<Number?>.toSample(): DoubleArray = map { it?.toDouble() ?: Double.NaN }.toDoubleArray()
+internal fun Collection<Number?>.toSample(): DoubleArray {
+    val values = iterator()
+    return DoubleArray(size) { values.next()?.toDouble() ?: Double.NaN }
+}
+
+internal fun DoubleArray.allFinite(): Boolean = all { it.isFinite() }
 
 private const val FRACTION_BITS = 52
 private const val EXPONENT_BIAS = 1075

@@ -1,5 +1,7 @@
 package com.axiotypic.dataframes
 
+import java.util.Collections
+
 /**
  * The values that a categorical series can take.
  *
@@ -9,11 +11,11 @@ public class Categories<out T>(
     values: List<T>,
     public val isOrdered: Boolean = false,
 ) {
-    public val values: List<T> = values.toList()
+    public val values: List<T> = Collections.unmodifiableList(values.toList())
 }
 
 /**
- * One column of a data frame.
+ * One column of a data frame. The series keeps read-only copies of its values and labels.
  *
  * @property values The values. A missing value is `null`, and only a series of nullable type can hold one.
  * @property categories The values that the series can take, if it is categorical.
@@ -27,20 +29,19 @@ public class Series<T>(
     categories: Categories<T>? = null,
     labels: Map<T, String> = emptyMap(),
 ) {
-    public val values: List<T> = values.toList()
+    public val values: List<T> = Collections.unmodifiableList(values.toList())
 
-    /** An empty set of categories says the same as none. */
+    /** An empty set allows only missing values. After validation the writer omits it, as .NET does. */
     public val categories: Categories<T>? = categories?.takeIf { it.values.isNotEmpty() }
-    public val labels: Map<T, String> = labels.toMap()
+    public val labels: Map<T, String> = Collections.unmodifiableMap(labels.toMap())
+    private val labelsByKey: Map<Any, String>
 
     init {
         require(name == null || name.isWellFormed) { "The name has half of a surrogate pair." }
         checkValues("value", this.values)
         if (categories != null) checkCategories(categories)
-        checkLabels()
+        labelsByKey = indexLabels()
     }
-
-    private val labelsByKey: Map<Any, String> = this.labels.mapKeys { keyOf(it.key) }
 
     /**
      * Gets the label of a value, or `null` if it has none.
@@ -51,19 +52,22 @@ public class Series<T>(
 
     private fun checkCategories(categories: Categories<T>) {
         checkValues("category", categories.values)
-        val keys = categories.values.map(::keyOf)
-        require(keys.distinct().size == keys.size) { "A category is repeated." }
-        require(!categories.isOrdered || MISSING !in keys) { "An ordered set of categories has a missing value." }
-        val allowed = keys.toSet() + MISSING
+        val allowed = categories.values.mapTo(HashSet(categories.values.size + 1), ::keyOf)
+        require(allowed.size == categories.values.size) { "A category is repeated." }
+        require(!categories.isOrdered || MISSING !in allowed) { "An ordered set of categories has a missing value." }
+        allowed.add(MISSING)
         val other = values.indexOfFirst { keyOf(it) !in allowed }
         require(other == -1) { "Value $other is not one of the categories." }
     }
 
-    private fun checkLabels() {
+    private fun indexLabels(): Map<Any, String> {
+        if (labels.isEmpty()) return emptyMap()
         checkValues("labeled value", labels.keys)
-        require(labels.keys.distinctBy(::keyOf).size == labels.size) { "A value has two labels." }
-        require(labels.values.distinct().size == labels.size) { "Two values have the same label." }
+        val byKey = labels.mapKeys { keyOf(it.key) }
+        require(byKey.size == labels.size) { "A value has two labels." }
+        require(labels.values.toHashSet().size == labels.size) { "Two values have the same label." }
         require(labels.values.all { it.isWellFormed }) { "A label has half of a surrogate pair." }
+        return byKey
     }
 
     private fun checkValues(
@@ -80,13 +84,7 @@ public class Series<T>(
 
     /** Gets a key that is the same for equal values, and for all missing ones. */
     private fun keyOf(value: T): Any =
-        if (value == null ||
-            type.codec.isMissing(value)
-        ) {
-            MISSING
-        } else {
-            type.codec.key(value)
-        }
+        if (value == null || type.codec.isMissing(value)) MISSING else type.codec.key(value)
 
     override fun toString(): String = "Series(name=$name, type=$type, size=${values.size})"
 

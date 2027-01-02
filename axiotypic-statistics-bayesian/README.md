@@ -47,6 +47,10 @@ The two sample size limits are each 100 times the number of chains, applied to t
 chain cannot establish agreement between starting points. R-hat needs at least four draws per chain, effective
 sample sizes need six and the energy check needs two.
 
+Like .NET, the library compares the computed value with each limit before rounding for display. For example,
+the energies 0, 1, 2, 4, 7, 8 give an energy fraction of 0.3 in exact arithmetic. Both libraries compute
+0.29999999999999993, which fails the check.
+
 `findings` lists every failed check with its value, limit and parameter name or zero-based chain index. Constant
 energies or constant parameter draws give undefined values (NaN) and fail. `unavailable` explains which checks
 lacked information. Either list makes `passed` false. Even a pass cannot prove that the sampler explored the whole

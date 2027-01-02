@@ -39,17 +39,17 @@ public data class DescriptiveStatistics internal constructor(
 /**
  * Summarizes a sample. A value is missing if it is `null` or NaN.
  *
- * To leave out missing values, call [filterNotNull] first.
+ * To leave out missing values, call `filterNotNull().filterNot { it.toDouble().isNaN() }` first.
  *
  * @throws IllegalArgumentException if the sample is empty.
  */
 public fun Collection<Number?>.describe(): DescriptiveStatistics {
     val sorted = toSortedSample()
-    val moments = if (sorted.all { it.isFinite() }) Moments(sorted) else null
+    val moments = if (sorted.allFinite()) Moments(sorted) else null
     return DescriptiveStatistics(
         count = sorted.size,
-        // Without its finite values, the sum of the others is infinite, or NaN if it has both infinities.
-        mean = moments?.mean ?: sorted.filterNot { it.isFinite() }.sum(),
+        // Adding only the infinities and NaNs avoids overflow in the finite part of the sum.
+        mean = moments?.mean ?: sorted.sumOf { if (it.isFinite()) 0.0 else it },
         standardDeviation = moments?.standardDeviation ?: Double.NaN,
         minimum = quantile(sorted, 0.0),
         lowerQuartile = quantile(sorted, 0.25),

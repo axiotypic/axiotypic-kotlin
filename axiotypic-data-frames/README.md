@@ -1,11 +1,12 @@
 # axiotypic-data-frames
 
-Reads and writes the JSON of the data frames in
-[`Axiotypic.DataFrames`](https://github.com/axiotypic/axiotypic-dotnet), with every value exact.
+Reads and writes data frames in the JSON format of
+[`Axiotypic.DataFrames`](https://github.com/axiotypic/axiotypic-dotnet).
 
 ```kotlin
 import com.axiotypic.dataframes.DataFrame
 import com.axiotypic.dataframes.DataType
+import java.time.Instant
 
 val frame = DataFrame.fromJson(json)
 
@@ -13,7 +14,7 @@ val times: List<Instant> = frame.get("time", DataType.DATETIME64).values
 val scores: List<Double?> = frame.get("mean_score", DataType.FLOAT64.nullable).values
 ```
 
-A missing value is `null`. Only a column of nullable type can have one, so the compiler makes you handle it.
+A missing value is `null`. Only a column of nullable type can hold it.
 
 To show the label of a value, use `series.label(value)`. It treats equal values as the same, such as 0.5 and 0.50, which
 the keys of `series.labels` do not.
@@ -34,7 +35,15 @@ the keys of `series.labels` do not.
 | `date` | `LocalDate` |
 | `bool`, `char`, `string` | `Boolean`, `Char`, `String` |
 
-A type that starts with `na_`, such as `na_int32`, is the nullable type.
+A type that starts with `na_`, such as `na_int32`, is nullable. In a nullable floating-point column, the reader treats
+`"NaN"` as missing. In other floating-point columns it reads `"NaN"` as `Float.NaN` or `Double.NaN`.
+
+Whole numbers and decimals must fit their type exactly. The reader rounds floating-point numbers to the nearest value
+of the declared type. A tie goes to the value whose last binary digit is zero.
+
+`datetime64` counts whole milliseconds since the start of 1970 in UTC. For `datetime` and `datetimeoffset`, the reader
+keeps the first seven digits of a fractional second. A whole-hour offset can include minutes (`+01:00`) or omit
+them (`+01`).
 
 ## Errors
 
@@ -43,8 +52,8 @@ problem is, such as `Column 1, value 1: expected a valid int8.` It never contain
 person. If you read a frame as part of another class, kotlinx.serialization can quote text that is not JSON in its own
 errors.
 
-A constructor throws `IllegalArgumentException` for a value that .NET could not read, such as a time with microseconds in
-a `datetime64` column.
+A constructor throws `IllegalArgumentException` for a value that .NET could not read, such as a time between two
+whole milliseconds in a `datetime64` column.
 
 ## Size in an app
 

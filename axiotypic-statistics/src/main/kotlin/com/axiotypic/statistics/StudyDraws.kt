@@ -71,20 +71,30 @@ public class StudyDraws private constructor(
             fun normal(
                 mean: Double,
                 spread: Double,
+                z: Double,
             ): Double {
-                val z = random.nextNormal()
                 val value = mean + spread * z
                 if (value.isFinite()) return value
                 // The product alone can overflow even when the sum is finite. Round only the final sum.
                 return sumOfProducts(doubleArrayOf(mean, spread), doubleArrayOf(1.0, z))
             }
 
-            val truth = if (gainStandardDeviation == null) gain else normal(gain, gainStandardDeviation)
+            val gainDraw = if (gainStandardDeviation == null) 0.0 else random.nextNormal()
+            val truth = if (gainStandardDeviation == null) gain else normal(gain, gainStandardDeviation, gainDraw)
 
-            fun scores(mean: Double) = DoubleArray(size) { normal(mean, standardDeviation) }
+            fun scores(factor: Double): DoubleArray {
+                val mean = factor * truth
+                if (mean.isFinite()) return DoubleArray(size) { normal(mean, standardDeviation, random.nextNormal()) }
+                // The gain may overflow even though half the gain or a score still fits.
+                // Use the original draw so that only the complete score rounds.
+                val terms = doubleArrayOf(gain, checkNotNull(gainStandardDeviation), standardDeviation)
+                return DoubleArray(size) {
+                    sumOfProducts(terms, doubleArrayOf(factor, factor * gainDraw, random.nextNormal()))
+                }
+            }
             // Draw the entire usual group first. Alternating groups would give different scores.
-            val usual = if (twoGroups) scores(-truth / 2) else null
-            val changed = scores(if (twoGroups) truth / 2 else truth)
+            val usual = if (twoGroups) scores(-0.5) else null
+            val changed = scores(if (twoGroups) 0.5 else 1.0)
             return StudyDraws(analysisSeed, truth, changed, usual)
         }
     }

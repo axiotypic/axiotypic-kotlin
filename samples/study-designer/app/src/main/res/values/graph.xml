@@ -30,6 +30,7 @@
     <string name="graph_error">Could not compare these choices. Check the graph and study settings.</string>
     <string name="file_error">Could not read or write the graph. Check access to the file and try again.</string>
     <string name="file_saved">Graph saved</string>
+    <string name="file_opening">Opening graph…</string>
     <string name="empty_graph">Use Variables to add a cause and an outcome.</string>
     <string name="graph_report_limit">This report is too large for the clipboard. Try it with fewer adjustment variables.</string>
 </resources>

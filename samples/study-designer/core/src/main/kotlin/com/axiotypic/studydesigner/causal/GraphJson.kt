@@ -59,7 +59,8 @@ internal object GraphJson {
                     }
                 }
                 putJsonArray("adjusted") {
-                    for (id in study.adjusted) add(graph[id].name)
+                    // The reader assigns fresh IDs in declaration order.
+                    for (v in graph.variables) if (v.id in study.adjusted) add(v.name)
                 }
                 study.cause?.let { put("cause", graph[it].name) }
                 study.outcome?.let { put("outcome", graph[it].name) }

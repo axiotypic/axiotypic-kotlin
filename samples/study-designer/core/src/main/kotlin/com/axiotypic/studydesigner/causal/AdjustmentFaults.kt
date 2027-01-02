@@ -72,7 +72,10 @@ internal class AdjustmentFaults(
 
             AdjustmentCode.OPENED_COLLIDER -> {
                 val trail = checkNotNull(finding.trail)
-                val i = trail.variables.indexOf(trail.colliders.first())
+                // Adjustments follow declaration order. Colliders follow the path.
+                val adjusted = finding.variables.first()
+                val collider = trail.colliders.first { it == adjusted || graph.dag.canReach(it, adjusted) }
+                val i = trail.variables.indexOf(collider)
                 remove(ChoiceFaultKind.COLLIDER, listOf(id(trail.variables[i - 1]), id(trail.variables[i + 1])))
             }
 

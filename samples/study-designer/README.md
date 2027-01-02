@@ -22,6 +22,10 @@ Assurance counts only a significant gain when the true gain is positive. About 4
 example are negative. A target of 98% assurance is impossible. A target of 95.2% is possible but needs more
 than the search limit of 1,000,000 people per group.
 
+The first chart shows each estimate scaled to the planned SD. The gain cutoff applies to the raw estimate
+only when the observed SD matches the plan. If the observed SD doubles, the raw gain needed for significance
+also doubles.
+
 Clear **Allow for an uncertain gain**. With the gain fixed, the smallest gain detectable with 80% power is
 4.99 points. Change the size to see the markers and table update. Only the latest completed plan can be copied.
 **Copy report** puts Markdown and HTML on the clipboard together. The receiving app chooses which to paste.
@@ -49,10 +53,10 @@ Try these edits on the tutoring example.
    85.13% power at 150 people and require 132 people for 80% power. With an SD of 1 point for plausible gains,
    the planner needs 231 people for 80% assurance.
 
-The planner uses the score SD on the planning page, or 10 if that value is missing, invalid or would give a
-gain below 0.000000001 points. The gain is positive even for a decrease. The regression description names the
-direction, the cause, the outcome and any adjustments. A transfer needs a valid choice, a positive spread and
-an absolute effect above 0.000000001 SD.
+The planner uses the score SD on the planning page. It uses 10 if the SD is missing or invalid, or if the gain
+would fall outside 0.000000001 to 100,000 points. The gain is positive even for a decrease. The regression
+description names the direction, the cause, the outcome and any adjustments. A transfer needs a valid choice,
+a positive spread and an absolute effect above 0.000000001 SD.
 
 Tap a variable or arrow to edit it. Drag a variable to move it. The **Variables** and **Arrows** lists offer
 the same edits with a keyboard or TalkBack. **Move** takes percentages from the left and top. Edit the question
@@ -67,7 +71,7 @@ dependencies. The tests compile both programs and compare their output with the 
 
 ## Test the core
 
-Run these commands from the repository root. With JDK 17, the tests need no Android SDK or device.
+Run this command from the repository root. With JDK 17, the tests need no Android SDK or device.
 
 ```shell
 ./gradlew :study-designer-core:test
@@ -97,10 +101,14 @@ editor.setPlan(people = 150.0, targetPercent = 80.0)
 val saved = GraphFile.write(editor.inputs)
 ```
 
-DAGitty has no effects. Show `opened.note` so the user knows that each arrow starts at 0.2. If every variable
-has a position, the reader scales each axis to the page. Otherwise it places each variable below its causes.
-The graph can hold 15 variables. Each keeps its ID when you rename it. An arrow's effect must lie between
--2 and 2, inclusive.
+DAGitty records arrows without effect sizes. Show `opened.note` so the user knows that each arrow starts at 0.2.
+If the file marks several exposures or outcomes, the reader takes the first of each in declaration order.
+If every variable has a position, the reader scales each axis to the page. Otherwise it arranges the graph in rows
+with each variable below its causes.
+
+A graph holds up to 15 variables. Each keeps its ID when you rename or move it. Files refer to variables by
+name. When you reopen a file, the reader assigns new IDs in declaration order, starting at zero.
+An arrow's effect must lie between -2 and 2, inclusive.
 
 Use `beginDrag`, `dragTo` and `finishDrag` to move a variable in one undo step. Positions run from zero at
 the top left to one at the bottom right. `cancel()` drops the preview. Undo and redo also drop any preview
@@ -168,7 +176,7 @@ and their regression plans with .NET. They also compare the [Cholesky factors](.
 
 ## Run the app
 
-Install Android SDK Platform 37 and Platform Tools. Set `ANDROID_HOME` to the SDK folder, add its
+Install JDK 17, Android SDK Platform 37 and Platform Tools. Set `ANDROID_HOME` to the SDK folder, add its
 `platform-tools` folder to your path and connect a device or start an emulator running Android 10 or later.
 
 ```shell

@@ -97,15 +97,43 @@ internal object Float16Codec : FloatCodec() {
 
     override fun read(json: JsonPrimitive): Float? {
         val number = json.number ?: return super.read(json)
-        return round(number.toDouble()).takeIf { it.isFinite() }
+        val value = number.toDouble()
+        if (Math.abs(value) > LIMIT) return null
+        val unit = spacing(value)
+        val units = value / unit
+        var rounded = Math.rint(units)
+        // A double can land on a midpoint even if the original number was just to one side.
+        if (Math.abs(units - rounded) == 0.5) {
+            val side = compareToMidpoint(number, value)
+            if (side < 0) rounded = Math.floor(units)
+            if (side > 0) rounded = Math.ceil(units)
+        }
+        return (rounded * unit).takeIf { Math.abs(it) < LIMIT }?.toFloat()
     }
 
-    override fun isValid(value: Float) = !value.isFinite() || round(value.toDouble()) == value
+    override fun isValid(value: Float) =
+        !value.isFinite() || (Math.abs(value) < LIMIT && value % spacing(value.toDouble()) == 0.0)
 
-    private fun round(value: Double): Float {
-        if (Math.abs(value) >= LIMIT) return Float.POSITIVE_INFINITY
-        val unit = Math.scalb(1.0, maxOf(Math.getExponent(value), SMALLEST_EXPONENT) - FRACTION_BITS)
-        return (Math.rint(value / unit) * unit).toFloat()
+    private fun spacing(value: Double): Double =
+        Math.scalb(1.0, maxOf(Math.getExponent(value), SMALLEST_EXPONENT) - FRACTION_BITS)
+
+    // No float16 midpoint is within a double's rounding distance of a power of ten. The original
+    // and the midpoint therefore have the same decimal exponent. Compare their significant digits
+    // without converting a potentially long input to a BigDecimal.
+    private fun compareToMidpoint(
+        number: String,
+        midpoint: Double,
+    ): Int {
+        val digits = BigDecimal(Math.abs(midpoint)).stripTrailingZeros().unscaledValue().toString()
+        val sign = if (midpoint < 0) -1 else 1
+        var index = 0
+        for (digit in number) {
+            if (digit == 'e' || digit == 'E') break
+            if (digit == '-' || digit == '.' || (digit == '0' && index == 0)) continue
+            val expected = digits.getOrNull(index++) ?: '0'
+            if (digit != expected) return sign * (digit - expected)
+        }
+        return if (index < digits.length) -sign else 0
     }
 }
 
@@ -214,7 +242,8 @@ internal object DecimalCodec : Codec<BigDecimal>() {
     }
 }
 
-private val DATE_TIME = Regex("""(\d{4}-\d\d-\d\d)(?:T(\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,16}))?)?(Z|[+-]\d\d:\d\d)?)?""")
+private val DATE_TIME =
+    Regex("""(\d{4}-\d\d-\d\d)(?:T(\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,16}))?)?(Z|[+-]\d\d(?::\d\d)?)?)?""")
 private const val END_OF_DAY = "24:00:00"
 private const val MAX_OFFSET_HOURS = 14
 

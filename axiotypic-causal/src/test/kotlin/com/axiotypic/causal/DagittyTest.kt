@@ -44,6 +44,7 @@ class DagittyTest {
         fault("dag { A -> B C -> A\n B -> C }", 2, 4)
         fault("dag { {A B} -> {X Y}\r\n\tX <- A }", 2, 4)
         fault("dag { A -> {B -> C}\n A -> C }", 2, 4)
+        fault("dag { A -> { B <- A } }", 1, 16)
         fault("dag { A -> {B -> } }", 1, 18)
         fault("dag { A [exposure] -> B }", 1, 20)
         fault("dag { {A B} [latent] }", 1, 13)
@@ -64,6 +65,8 @@ class DagittyTest {
 
     @Test
     fun `variables need valid names and finite decimal positions`() {
+        fault("dag { \"A\u001cB\" }", 1, 9)
+        fault("dag { \"A\u0085B\" }", 1, 7)
         for (id in listOf("  ", "node", "graph", "__proto__", "constructor", "toString", "\uD800", "\u2028")) {
             fault("dag { \"$id\" }", 1, 7)
         }

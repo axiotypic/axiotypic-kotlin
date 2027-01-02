@@ -9,20 +9,20 @@ import java.math.BigInteger
  * in the same normal distribution everywhere. Running totals do not: each one contains the earlier ones, so the intervals
  * are far too narrow. [GrowthRate] is for those. A line also does not show that one thing causes the other.
  *
- * A result that the points do not have is NaN. They all are if a value is missing or infinite.
+ * An undefined estimate is NaN. A missing or infinite value makes every estimate NaN. A fixed intercept stays zero.
  *
  * @property slope How much the line rises when the predictor increases by one.
  * @property intercept The height of the line where the predictor is zero.
  * @property hasIntercept Whether the intercept was estimated. If not, the line goes through zero.
- * @property correlation How close the points are to the line: 1 or -1 if they are on it, and 0 if it is level. It is
- *   Pearson's correlation, or the one around zero for a line through zero. It is NaN if all responses are equal.
+ * @property correlation Pearson's correlation for a fitted intercept, or the correlation around zero for a fixed
+ *   intercept. It is NaN if all responses are equal in the first case, or all are zero in the second.
  * @property residualStandardDeviation How far the points scatter around the line, in the unit of the response.
  * @property slopeStandardError How much the slope would vary between samples.
  * @property interceptStandardError How much the intercept would vary between samples. It is NaN for a line through zero.
  * @property degreesOfFreedom The number of points less the number of coefficients. With zero, the line goes through every
  *   point, so there are no errors, test or intervals.
  * @property statistic Student's t for a slope of zero.
- * @property pValue The probability of a slope at least this far from zero, on either side, if the true one is zero.
+ * @property pValue The chance of a t statistic at least this far from zero in either direction if the true slope is zero.
  */
 @ConsistentCopyVisibility
 public data class LinearRegression internal constructor(
@@ -88,7 +88,7 @@ public data class LinearRegression internal constructor(
             val predictors = x.toSample()
             val responses = y.toSample()
             val degreesOfFreedom = x.size - if (includeIntercept) 2 else 1
-            return if ((predictors + responses).all { it.isFinite() }) {
+            return if (predictors.allFinite() && responses.allFinite()) {
                 fit(ExactSample(predictors), ExactSample(responses), degreesOfFreedom, includeIntercept)
             } else {
                 LinearRegression(

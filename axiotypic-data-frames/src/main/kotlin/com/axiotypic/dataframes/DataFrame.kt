@@ -3,9 +3,10 @@ package com.axiotypic.dataframes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.util.Collections
 
 /**
- * A table of named columns, which all have the same length.
+ * A table of equal-length columns. The table keeps a read-only copy of the column list.
  *
  * kotlinx.serialization reads and writes a data frame, so that it can be a property of a class that is `@Serializable`.
  *
@@ -16,11 +17,11 @@ public class DataFrame(
     columns: List<Series<*>>,
     public val name: String? = null,
 ) {
-    public val columns: List<Series<*>> = columns.toList()
+    public val columns: List<Series<*>> = Collections.unmodifiableList(columns.toList())
 
     init {
         require(name == null || name.isWellFormed) { "The name has half of a surrogate pair." }
-        require(columns.distinctBy { it.values.size }.size <= 1) { "The columns have different lengths." }
+        require(this.columns.all { it.values.size == rowCount }) { "The columns have different lengths." }
     }
 
     public val rowCount: Int get() = columns.firstOrNull()?.values?.size ?: 0

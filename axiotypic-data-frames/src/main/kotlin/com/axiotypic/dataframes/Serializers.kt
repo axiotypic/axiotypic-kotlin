@@ -124,7 +124,7 @@ private fun <T> readLabels(
     val entries = labels["v"]?.asObject(where).orEmpty()
     if ("v" in labels && labels.keys.last() != "v") fail(where, "\"d\" and \"l\" must come before \"v\"")
     if (labels["l"] != JsonPrimitive(entries.size)) fail(where, "\"l\" must be the number of labels")
-    val result = entries.entries.associate { (label, value) -> type.read(value, where) to label }
+    val result = entries.entries.associate { (label, value) -> type.read(value) { where } to label }
     if (result.size != entries.size) fail(where, "a value has two labels")
     return result
 }
@@ -164,14 +164,14 @@ private fun <T> writeVector(
 private fun <T> DataType<T>.write(value: T): JsonPrimitive =
     if (value == null || (isNullable && codec.isMissing(value))) JsonNull else codec.write(value)
 
-private fun <T> DataType<T>.read(
+private inline fun <T> DataType<T>.read(
     json: JsonElement,
-    where: String,
+    where: () -> String,
 ): T {
-    if (json !is JsonPrimitive) fail(where, "expected a valid $this")
+    if (json !is JsonPrimitive) fail(where(), "expected a valid $this")
     @Suppress("UNCHECKED_CAST")
     if (isNullable && codec.isMissing(json)) return null as T
-    return codec.read(json) ?: fail(where, "expected a valid $this")
+    return codec.read(json) ?: fail(where(), "expected a valid $this")
 }
 
 private fun <T> JsonObject.values(
@@ -183,7 +183,7 @@ private fun <T> JsonObject.values(
     if (keys.indexOf("v") < keys.indexOf("d")) fail(where, "\"d\" must come before \"v\"")
     val length = this["l"]
     if (length != null && length != JsonPrimitive(values.size)) fail(where, "\"l\" must be the number of values")
-    return values.mapIndexed { index, value -> type.read(value, "$where, value $index") }
+    return values.mapIndexed { index, value -> type.read(value) { "$where, value $index" } }
 }
 
 private fun JsonObject.type(where: String): DataType<*> {

@@ -74,10 +74,10 @@ public data class GrowthRate internal constructor(
             // sum times the total gain and the total time, which leaves only the length of each period to divide by. The
             // extra bits keep at least 64 of each result.
             val extraBits = periods.counts.maxOf { it.bitLength() } + 64
+            val observed = gains.iterator()
             val spread =
-                gains.indices.sumOf {
-                    val period = periods.counts[it]
-                    val distance = gains[it].toBigInteger() * time - gain * period
+                periods.counts.sumOf { period ->
+                    val distance = observed.next().toBigInteger() * time - gain * period
                     (distance * distance).shiftLeft(extraBits) / period
                 }
             // The spread that has a dispersion of 1.

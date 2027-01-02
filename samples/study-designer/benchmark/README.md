@@ -44,10 +44,11 @@ before deciding whether to proceed with either model. A faster first fit alone c
   The true gain is zero, five points, or a draw from a normal distribution with mean 5 and standard deviation 3.
   Five is an example input.
   Each group has a score standard deviation of 10. The means are half the gain below and above zero.
-- `studies` sets the number of repetitions for each size and scenario. One gives nine fits. The [default][inputs] of
-  200 gives 1,800. The first study has 50 people per group and no true gain. Each fit includes simulation, sampling
-  and the two summaries of the gain. A single worker runs four chains in sequence. Each chain uses 500 steps to tune
-  the step size, then keeps 1,000 draws.
+- `studies` sets the number of repetitions for each size and scenario. The Android runner defaults to one repetition
+  for a total of nine fits. Pass 200 to match the [.NET default][inputs] of 1,800 fits. The first study has 50
+  people per group and no true gain. Each fit includes simulation, sampling and the two summaries of the gain.
+  A single worker runs four chains in sequence. Each chain uses 500 steps to tune the step size, then keeps
+  1,000 draws.
 - The runner discards one fit before timing the first study and then the batch. It reports elapsed microseconds in
   `singleUs` and `batchUs`. In a separate fit the worker pauses at the first retained draw until the runner
   requests an interrupt. The next leapfrog step checks for that interrupt. `stopUs` measures the time from

@@ -1,13 +1,13 @@
 # axiotypic-kotlin
 
-Open-source Kotlin libraries for Android. They give the same results as the .NET libraries in
-[axiotypic-dotnet](https://github.com/axiotypic/axiotypic-dotnet), so that an app and its server can share data and
-calculations.
+Kotlin libraries for Android apps that share data and calculations with
+[axiotypic-dotnet](https://github.com/axiotypic/axiotypic-dotnet). Both projects test against the
+[same examples](test-data/axiotypic-dotnet). Each library's guide describes its scope and any known differences.
 
 | Library | What it does |
 | --- | --- |
 | [`axiotypic-causal`](axiotypic-causal/README.md) | Builds and reads causal graphs, checks adjustment sets for total effects and finds conditional independencies |
-| [`axiotypic-data-frames`](axiotypic-data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
+| [`axiotypic-data-frames`](axiotypic-data-frames/README.md) | Reads and writes typed columns, categories and labels in the Axiotypic data frame JSON format |
 | [`axiotypic-statistics`](axiotypic-statistics/README.md) | Summarizes samples, estimates rates and straight lines with confidence intervals, and plans t tests for power or assurance |
 | [`axiotypic-statistics-bayesian`](axiotypic-statistics-bayesian/README.md) | Checks whether the draws from a Bayesian fit agree across chains and give enough information |
 

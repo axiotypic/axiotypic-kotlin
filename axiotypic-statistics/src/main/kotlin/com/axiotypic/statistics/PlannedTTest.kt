@@ -36,6 +36,7 @@ public data class NormalEffects(
  * @property power Chance of a significant result.
  * @property wrongSignRate Fraction of significant estimates with the wrong sign. NaN for a zero effect.
  * @property exaggeration Mean absolute significant estimate divided by the absolute effect. NaN for a zero effect.
+ *   The calculation caps the absolute effect at 1e15 standard errors.
  */
 @ConsistentCopyVisibility
 public data class PlannedTTestResult internal constructor(

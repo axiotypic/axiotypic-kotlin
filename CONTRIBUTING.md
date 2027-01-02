@@ -12,13 +12,15 @@ Install a JDK, version 17 or later, and Git 2.30 or later, which can read commit
 ./gradlew build
 ```
 
-This does what CI does, except for the test on Android, the checks of Markdown and spelling and the scan for security
-problems. It downloads JDK 17 if you have another version. The parts are:
+The root build checks the libraries, the Study Designer core and the sampling benchmark. Gradle downloads JDK 17 if
+it cannot find one. CI also builds the Android apps, runs device tests, checks Markdown, spelling and shared standards,
+and runs CodeQL.
 
 | Command | What it does |
 | --- | --- |
-| `./gradlew build` | Compiles the libraries, runs the tests and makes every check |
-| `./gradlew test` | Runs the tests |
+| `./gradlew build` | Compiles the Kotlin code, runs the JVM tests and checks formatting, public APIs and Android compatibility |
+| `./gradlew test` | Runs the JVM tests |
+| `./gradlew publishAllPublicationsToBuildRepository` | Writes the library packages to `build/repository` for local checks |
 | `./gradlew format` | Corrects the format and style of the Kotlin files, where it can |
 | `./gradlew updateKotlinAbi` | Updates the records of the public APIs. Run it on its own, before `build`. |
 | `./gradlew checkAndroidApi` | Checks that the oldest supported version of Android has what the libraries use |
@@ -32,16 +34,19 @@ problems. It downloads JDK 17 if you have another version. The parts are:
 `android-test` is an app that tests the libraries on a device. It is a build of its own, so that the libraries build
 without the Android SDK. CI runs it on Android 10 and on a current version.
 
-1. Install the Android SDK, for example with [Android Studio](https://developer.android.com/studio), and set
-   `ANDROID_HOME` to its folder.
-2. Start an emulator, or connect a phone with USB debugging turned on.
-3. Run `./gradlew -p android-test testOnAndroid`.
+1. Install JDK 17. The Android builds use it even when Gradle runs on a newer JDK.
+2. Install Android SDK Platform 36 and Platform Tools, for example with
+   [Android Studio](https://developer.android.com/studio). Set `ANDROID_HOME` to the SDK folder.
+   The [Study Designer app](samples/study-designer/README.md#run-the-app) also needs Platform 37.
+3. Start an emulator, or connect a phone with USB debugging turned on.
+4. Run `./gradlew -p android-test testOnAndroid`.
 
 It runs two checks:
 
-- **The tests of every library.** They are the same tests that run on the PC. The launcher of JUnit 6 needs
-  Java modules, which Android does not have, so `LibraryTests.kt` runs them. It knows `@Test` and `@TestFactory`, and
-  fails for anything else.
+- **The tests of every library.** The JUnit 6 launcher needs Java modules, which Android lacks. Instead,
+  `LibraryTests.kt` runs `@Test` methods and `@TestFactory` methods that return a list of dynamic tests.
+  It rejects other JUnit annotations on methods. Give each test class its own file with the same name and a path
+  that matches its package. The Android build uses that path to find the class.
 - **An app that R8 has shrunk.** `AppTest.kt` uses the libraries as an app does.
 
 The [Study Designer sampling experiment](samples/study-designer/benchmark/README.md) uses a separate build of the
@@ -73,9 +78,10 @@ test app. Run it by hand to measure the time and memory a phone needs for simula
 
 ## Test data from .NET
 
-`test-data/axiotypic-dotnet` holds files from axiotypic-dotnet, and `source.json` names them and the commit. Both
-repositories test them. To change a case, change it there first. After it merges, copy the files from that commit, and
-write its ID in `source.json`.
+Both repositories test the files in [test-data/axiotypic-dotnet](test-data/axiotypic-dotnet).
+[source.json](test-data/axiotypic-dotnet/source.json) records their paths and source commits. Change a case in
+axiotypic-dotnet first. After it merges, copy the files from that commit and record its ID with those paths.
+Use `additionalSources` for groups of files from different commits.
 
 ## Add a library
 
