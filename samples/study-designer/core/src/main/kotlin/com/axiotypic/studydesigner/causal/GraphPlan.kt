@@ -3,13 +3,11 @@ package com.axiotypic.studydesigner.causal
 import com.axiotypic.studydesigner.RegressionInputs
 import com.axiotypic.studydesigner.TestFields
 import com.axiotypic.studydesigner.entered
-import com.axiotypic.studydesigner.regressionGainRange
-import com.axiotypic.studydesigner.scoreRange
+import com.axiotypic.studydesigner.relativeRange
+import com.axiotypic.studydesigner.usableSpread
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.abs
-import kotlin.math.floor
-import kotlin.math.log10
-import kotlin.math.pow
-import kotlin.math.round
 
 /** The gain in the planner is always positive, including when a lower score is the improvement. */
 data class RegressionDesign(
@@ -35,12 +33,16 @@ fun CausalAnalysis.toPlan(
     if (!current.isValid || !spread.isFinite() || spread <= 0 || !change.isFinite() || abs(change) <= SMALLEST_EFFECT) {
         return null
     }
-    val points = scoreSd?.takeIf { it in scoreRange && it * abs(change) in regressionGainRange } ?: 10.0
+    if (abs(change) !in relativeRange) return null
+    val points =
+        scoreSd?.takeIf { usableSpread(it) && usableSpread(it * spread) && usableSpread(it * abs(change) / 2) }
+            ?: 10.0
 
-    // Match the graph page in .NET. Keep six decimals, or six significant digits for a small amount.
+    // Keep six decimals or six significant digits, whichever retains more precision.
     fun amount(value: Double): Double {
-        val factor = 10.0.pow((5 - floor(log10(value)).toInt()).coerceIn(6, 15))
-        return round(value * factor) / factor
+        val decimal = BigDecimal.valueOf(value)
+        val places = maxOf(6, decimal.scale() - decimal.precision() + 6)
+        return decimal.setScale(places, RoundingMode.HALF_EVEN).toDouble()
     }
     val gain = amount(points * abs(change))
     val graph = inputs.graph
@@ -50,7 +52,7 @@ fun CausalAnalysis.toPlan(
                 gain = entered(gain),
                 gainIsUncertain = gainIsUncertain,
                 spread = entered(points),
-                gainSd = entered(maxOf(SMALLEST_EFFECT, amount(gain / 2))),
+                gainSd = entered(amount(gain / 2)),
                 size = entered(checkNotNull(inputs.people)),
                 target = entered(checkNotNull(inputs.targetPercent)),
                 level = "0.025",

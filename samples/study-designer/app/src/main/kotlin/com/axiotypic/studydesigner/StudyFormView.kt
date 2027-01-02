@@ -216,11 +216,17 @@ class StudyFormView(
 
             is EditText -> {
                 numbers.add(input)
-                when (field.type) {
-                    FieldType.WHOLE -> input.inputType = InputType.TYPE_CLASS_NUMBER
-                    FieldType.TEXT, FieldType.LIST -> input.inputType = InputType.TYPE_CLASS_TEXT
-                    else -> Unit
-                }
+                input.inputType =
+                    when (field.type) {
+                        // A decimal keypad cannot enter the exponent or its sign.
+                        FieldType.SCIENTIFIC -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+
+                        FieldType.WHOLE -> InputType.TYPE_CLASS_NUMBER
+
+                        FieldType.TEXT, FieldType.LIST -> InputType.TYPE_CLASS_TEXT
+
+                        else -> input.inputType
+                    }
                 input.addTextChangedListener(
                     object : TextWatcher {
                         override fun beforeTextChanged(

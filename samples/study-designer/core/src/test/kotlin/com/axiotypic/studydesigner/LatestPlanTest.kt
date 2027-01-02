@@ -19,7 +19,14 @@ class LatestPlanTest {
     private fun TestFields.inputs() = MeansInputs(fields = this).inputs()
 
     private val events = LinkedBlockingQueue<() -> Unit>()
-    private val inputs = checkNotNull(TestFields(gain = "5", gainSd = null).inputs())
+    private val inputs =
+        checkNotNull(
+            StudyDesign
+                .example()
+                .fields
+                .copy(gainIsUncertain = false)
+                .inputs(),
+        )
 
     private fun next() = assertNotNull(events.poll(10, TimeUnit.SECONDS))
 

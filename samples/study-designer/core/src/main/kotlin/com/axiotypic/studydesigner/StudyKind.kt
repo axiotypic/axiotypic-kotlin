@@ -10,7 +10,7 @@ object StudyDesign {
     val ONE_GROUP = MeansStudy("oneGroup", "One group", TTestDesign.ONE_SAMPLE)
     val REGRESSION = RegressionStudy
 
-    fun example() = MeansInputs(fields = TestFields(gain = "5"))
+    fun example() = MeansInputs(fields = TestFields(gain = "5", spread = "10", gainSd = "3"))
 
     val entries: List<StudyKind> = listOf(TWO_GROUPS, PAIRED, ONE_GROUP, REGRESSION)
 }
@@ -42,7 +42,7 @@ internal interface TestModel {
     val countLabel get() = words.counted
     val unit get() = countLabel.replaceFirstChar { it.uppercase() }
     val spreadLabel get() = "SD of ${words.outcome}"
-    val gainRange: ClosedFloatingPointRange<Double>
+    val spreadRatio get() = 1.0
     val minimum: Int
     val notes: List<String>
 

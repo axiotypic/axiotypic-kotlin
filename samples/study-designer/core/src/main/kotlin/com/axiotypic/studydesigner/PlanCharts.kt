@@ -135,6 +135,12 @@ private fun StudyPlan.estimates(): Chart {
     val other = words.otherResult
     val opposite = other.replaceFirstChar { it.uppercase() }
     val loss = if (inputs.twoSided) " $opposite counts below -${rounded(limit)}." else ""
+    val significance =
+        if (inputs.sigma != null || inputs.level < 0.0005) {
+            "The significance level is ${inputs.levelLabel}."
+        } else {
+            "With no true $change, ${percent(inputs.level)} of results are significant."
+        }
     val wrong = result.power * result.wrongSignRate
     val chances =
         if (inputs.twoSided) {
@@ -147,12 +153,12 @@ private fun StudyPlan.estimates(): Chart {
     return Chart(
         "What one study might estimate",
         "Scaled estimates above ${rounded(limit)} ${words.unit} count as a $change.$loss $chances " +
-            "With no true $change, ${percent(inputs.level)} of results are significant. " +
+            "$significance " +
             "Shading marks significant results after scaling estimates to the planned spread.",
         "Scaled ${if (words.decrease) "decrease" else "estimate"} (${words.unit})",
         listOf(
             Line("No $change", Ink.MUTED, density(0.0)),
-            Line("${words.heading} of ${entered(inputs.gain)}", Ink.POWER, density(inputs.gain)),
+            Line("${words.heading} of ${measurement(inputs.gain)}", Ink.POWER, density(inputs.gain)),
         ),
         verticals = cuts,
         shadeTails = true,
