@@ -82,17 +82,50 @@ object GraphFile {
                 document.graph.children(from).map { to -> GraphArrow(ids.getValue(from), ids.getValue(to)) }
             }
         val graph = CausalGraph(nodes, arrows)
+        val exposures = document.treatments.map(ids::getValue)
+        val responses = document.outcomes.map(ids::getValue)
+        // Reserve a variable for its only possible role before asking about the other one.
+        val causes = candidates(exposures, responses)
+        val outcomes = candidates(responses, exposures)
         val study =
             CausalInputs(
                 graph = if (placed) graph else graph.arrange(),
-                cause = document.treatments.firstOrNull()?.let(ids::getValue),
-                outcome = document.outcomes.firstOrNull()?.let(ids::getValue),
+                cause = causes.singleOrNull(),
+                outcome = outcomes.singleOrNull(),
                 adjusted = document.adjusted.map(ids::getValue),
             )
-        return OpenedGraph(
-            study,
-            "DAGitty does not store effects. Each arrow has an effect of ${GraphArrow.DEFAULT_EFFECT} until you change it.",
-        )
+        val note =
+            buildString {
+                append("DAGitty does not store effects. Each arrow has an effect of ${GraphArrow.DEFAULT_EFFECT} ")
+                append("until you change it.")
+                if (causes.size < exposures.size) append(shared(graph[responses.single()], "outcome"))
+                if (outcomes.size < responses.size) append(shared(graph[exposures.single()], "cause"))
+                if (causes.size > 1) {
+                    append(askFor("cause", causes.map { graph[it].name }))
+                    append(" It does not give their joint effect.")
+                }
+                if (outcomes.size > 1) append(askFor("outcome", outcomes.map { graph[it].name }))
+            }
+        return OpenedGraph(study, note)
+    }
+
+    private fun candidates(
+        roles: List<Int>,
+        others: List<Int>,
+    ) = if (roles.size > 1 && others.size == 1) roles - others.single() else roles
+
+    private fun shared(
+        variable: GraphVariable,
+        role: String,
+    ) = " The file has ${variable.name} as a cause and as an outcome. The page takes it as the $role."
+
+    private fun askFor(
+        role: String,
+        names: List<String>,
+    ): String {
+        val choices = names.dropLast(1).joinToString() + " and " + names.last()
+        return " The file has the ${role}s $choices. " +
+            "Choose one of them, because the page asks about one $role at a time."
     }
 
     private fun fit(

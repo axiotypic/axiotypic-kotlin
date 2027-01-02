@@ -18,6 +18,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.Spinner
 import android.widget.TextView
 import com.axiotypic.studydesigner.causal.CausalGraph
@@ -168,6 +169,70 @@ class PlanTest : Instrumentation() {
             activity.hasWindowFocus() && view(R.id.analysis).isShown && view(R.id.files).isEnabled
         }
 
+    private fun openDagitty(
+        graph: GraphActivity,
+        file: File,
+    ): String {
+        ui { graph.document(Uri.fromFile(file), save = false) }
+        await("Missing DAGitty import note.") {
+            WindowInspector.getGlobalWindowViews().any {
+                it.hasWindowFocus() && it.findViewById<View>(android.R.id.button1)?.isShown == true
+            }
+        }
+        return ui {
+            val dialog = WindowInspector.getGlobalWindowViews().single { it.hasWindowFocus() }
+            val message = dialog.findViewById<TextView>(android.R.id.message).text.toString()
+            dialog.findViewById<View>(android.R.id.button1).performClick()
+            message
+        }
+    }
+
+    private fun checkImportedQuestion(
+        graph: GraphActivity,
+        file: File,
+    ) {
+        file.writeText(
+            """dag { "Prior grade" [exposure,pos="0,0"] T [exposure,pos="1,0"] Y [outcome,pos="1,2"] """ +
+                """"Prior grade" -> Y T -> Y }""",
+        )
+        check("Prior grade and T" in openDagitty(graph, file))
+        await("The graph did not regain focus.") { activity.hasWindowFocus() }
+        ui {
+            check(!view(R.id.analysis).isShown && !view(R.id.transfer).isEnabled)
+            check((view(R.id.graph_status) as TextView).text == "Choose the cause. The results appear here.")
+            view(R.id.question).performClick()
+        }
+
+        fun choose(
+            options: List<String>,
+            index: Int,
+        ) {
+            fun menu() =
+                WindowInspector
+                    .getGlobalWindowViews()
+                    .filter { it.hasWindowFocus() }
+                    .flatMap { descendants(it) }
+                    .filterIsInstance<ListView>()
+                    .singleOrNull()
+            await("Missing choices $options") { menu()?.getItemAtPosition(0) == options.first() }
+            ui {
+                val list = checkNotNull(menu())
+                check((0 until list.count).map { list.getItemAtPosition(it) } == options)
+                list.performItemClick(list.getChildAt(index), index, list.getItemIdAtPosition(index))
+            }
+        }
+        choose(listOf("Choose cause", "Choose outcome"), 0)
+        choose(listOf("Prior grade", "T", "Clear"), 1)
+        waitForGraph()
+        ui {
+            check(graph.editor.inputs.cause == 1 && graph.editor.inputs.outcome == 2)
+            view(R.id.undo).performClick()
+            check(!view(R.id.analysis).isShown)
+            view(R.id.undo).performClick()
+        }
+        waitForGraph()
+    }
+
     private fun checkGraph() {
         val planner = activity
         val monitor = addMonitor(GraphActivity::class.java.name, null, false)
@@ -270,8 +335,9 @@ class PlanTest : Instrumentation() {
             }
             waitForGraph()
             ui { check(GraphFile.write(graph.editor.inputs) == initial) }
+            checkImportedQuestion(graph, file)
             file.writeText("dag { T [e] Y [o] T -> Y A B C D E F G H I J K L M }")
-            ui { graph.document(Uri.fromFile(file), save = false) }
+            openDagitty(graph, file)
             waitForGraph()
             ui {
                 check(graph.editor.inputs.graph.variables.size == 15)

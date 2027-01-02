@@ -24,6 +24,15 @@ class CausalInputs(
         if (targetPercent != null && !targetPercent.isFinite()) reject(GraphProblem.NONFINITE_TARGET)
     }
 
+    val causeChoices get() = choices(cause, outcome)
+    val outcomeChoices get() = choices(outcome, cause)
+
+    // Keep a selection visible if it becomes unmeasured. Swapping roles only works for a complete question.
+    private fun choices(
+        selected: Int?,
+        other: Int?,
+    ) = graph.variables.filter { (it.isMeasured || it.id == selected) && (selected != null || it.id != other) }
+
     /** Fields the user needs to complete or correct, in the order shown by Study Designer. */
     val problems: List<String> get() =
         buildList {
