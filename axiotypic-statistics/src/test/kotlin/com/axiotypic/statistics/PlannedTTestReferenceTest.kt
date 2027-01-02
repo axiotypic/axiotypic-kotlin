@@ -56,8 +56,23 @@ class PlannedTTestReferenceTest {
                 expected.compare("smallestGain", test.findEffect(size, target))
                 val noisier = PlannedTTest(design, 1.2 * sd, alternative, level)
                 expected.compare("powerWithLargerSpread", noisier.power(size, gain))
-                expected.compare("probabilityOfSuccess", effects?.let { test.assurance(size, it) })
-                expected.compare("shareBelowZero", effects?.probabilityBelowZero ?: 0.0)
+                // The original shared plans count every positive gain. #2602 adds two optional goals.
+                val minimum = inputs["gainThatMatters"]?.takeUnless { it == JsonNull }?.jsonPrimitive?.double ?: 0.0
+                expected.compare("probabilityOfSuccess", effects?.let { test.assurance(size, it, minimum) })
+                val share = if ("shareTooSmall" in expected) "shareTooSmall" else "shareBelowZero"
+                expected.compare(share, effects?.probabilityBelow(minimum) ?: 0.0)
+                if ("narrowWidth" in inputs) {
+                    val width = inputs.optional("narrowWidth")
+                    expected.compare("probabilityOfNarrowInterval", width?.let { test.probabilityOfWidth(size, it) })
+                    val precision = expected.getValue("sizeForNarrowInterval")
+                    if (width == null) {
+                        assertEquals(JsonNull, precision)
+                    } else {
+                        checkSize(precision.jsonObject, test.findSizeForWidth(target, width), target) {
+                            test.probabilityOfWidth(it, width)
+                        }
+                    }
+                }
                 checkSize(expected.getValue("sizeForPower").jsonObject, test.findSize(target, gain), target) {
                     test.power(it, gain)
                 }
@@ -67,9 +82,9 @@ class PlannedTTestReferenceTest {
                 } else {
                     checkSize(
                         success.jsonObject,
-                        test.findSize(target, effects),
+                        test.findSize(target, effects, minimum),
                         target,
-                    ) { test.assurance(it, effects) }
+                    ) { test.assurance(it, effects, minimum) }
                 }
             }
         }
