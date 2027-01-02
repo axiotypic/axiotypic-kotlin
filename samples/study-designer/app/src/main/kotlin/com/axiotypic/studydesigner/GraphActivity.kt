@@ -117,17 +117,33 @@ class GraphActivity : Activity() {
         if (input.problems.isNotEmpty()) {
             jobs.cancel()
             status.text =
-                if (graph.variables.isEmpty()) {
-                    getString(R.string.empty_graph)
-                } else {
-                    "Check the following fields. " +
-                        input.problems.joinToString {
-                            when (it) {
-                                "cause", "outcome" -> "Measured $it"
-                                "targetPercent" -> "Target power"
-                                else -> "Number of people"
+                when {
+                    graph.variables.isEmpty() -> {
+                        getString(R.string.empty_graph)
+                    }
+
+                    input.cause == null && input.outcome == null -> {
+                        "Choose the cause and the outcome. The results appear here."
+                    }
+
+                    input.cause == null -> {
+                        "Choose the cause. The results appear here."
+                    }
+
+                    input.outcome == null -> {
+                        "Choose the outcome. The results appear here."
+                    }
+
+                    else -> {
+                        "Check the following fields. " +
+                            input.problems.joinToString {
+                                when (it) {
+                                    "cause", "outcome" -> "Measured $it"
+                                    "targetPercent" -> "Target power"
+                                    else -> "Number of people"
+                                }
                             }
-                        }
+                    }
                 }
             return
         }
@@ -331,7 +347,16 @@ class GraphActivity : Activity() {
                     } else if (editor.inputs === study) {
                         editor.replaceStudy(it.inputs)
                         refresh()
-                        it.note?.let { note -> Toast.makeText(this, note, Toast.LENGTH_LONG).show() }
+                        // The list of choices can be too long for an Android toast.
+                        it.note?.let { note ->
+                            opening =
+                                AlertDialog
+                                    .Builder(this)
+                                    .setMessage(note)
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .setOnDismissListener { opening = null }
+                                    .show()
+                        }
                     }
                 }.onFailure {
                     val error = (it as? GraphException)?.message ?: getString(R.string.file_error)

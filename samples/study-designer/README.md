@@ -165,7 +165,9 @@ val saved = GraphFile.write(editor.inputs)
 ```
 
 DAGitty records arrows without effect sizes. Show `opened.note` so the user knows that each arrow starts at 0.2.
-If the file marks several exposures or outcomes, the reader takes the first of each in declaration order.
+If the file marks several causes or outcomes, choose one of each before you read the results.
+Study Designer does not estimate the joint effect of several causes. If a variable has both roles and is the
+only choice for one of them, the reader keeps it in that role and leaves it out of the other list.
 If every variable has a position, the reader scales each axis to the page. Otherwise it arranges the graph in rows
 with each variable below its causes. **Arrange** puts up to three variables on each line. The drawing
 grows to fit a long chain. After a deletion it keeps its height so that other boxes stay apart.

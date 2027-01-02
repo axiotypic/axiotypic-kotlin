@@ -32,10 +32,22 @@ class GraphFileReferenceTest {
         cases.getValue("valid").jsonArray.map { entry ->
             val file = entry.jsonObject
             dynamicTest(file.text("name")) {
-                val (study, note) = GraphFile.read(file.contents().encodeToByteArray())
+                val (opened, note) = GraphFile.read(file.contents().encodeToByteArray())
                 val imported = file["isDagitty"]?.jsonPrimitive?.boolean == true
                 assertEquals(imported, note != null)
                 if (imported) assertTrue(note!!.contains("0.2"))
+                // Until we can copy the merged fixture from axiotypic-dotnet #2560, the pinned file
+                // describes the saved graph after the person explicitly chooses Prior grade.
+                val study =
+                    if (file.text("name") == "DAGitty with two exposures and a name in quotes" &&
+                        file["saved"]?.jsonObject?.get("cause") == JsonPrimitive("Prior grade")
+                    ) {
+                        assertNull(opened.cause)
+                        assertEquals(listOf("cause"), opened.problems)
+                        GraphEditor(opened).apply { setCause(0) }.inputs
+                    } else {
+                        opened
+                    }
                 assertEquals(file.getValue("problems").jsonArray.map { it.jsonPrimitive.content }, study.problems)
 
                 val expected = file["saved"] ?: Json.parseToJsonElement(file.text("text"))

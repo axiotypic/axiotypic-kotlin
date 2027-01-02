@@ -58,7 +58,7 @@ internal class GraphControls(
 
     fun question() {
         choose("Study question", listOf("Choose cause", "Choose outcome")) { role ->
-            val options = graph.variables.filter { it.isMeasured }
+            val options = if (role == 0) study.causeChoices else study.outcomeChoices
             choose(if (role == 0) "Cause" else "Outcome", options.map(::variable) + "Clear") {
                 val id = options.getOrNull(it)?.id
                 change { if (role == 0) setCause(id) else setOutcome(id) }
@@ -208,39 +208,23 @@ internal class GraphControls(
     private fun editVariable(v: GraphVariable) {
         val id = v.id
         val measure = if (v.isMeasured) "Mark unmeasured" else "Mark measured"
-        val actions = listOf("Rename", "Move", measure, "Use as cause", "Use as outcome", "Delete variable")
-        choose(v.name, actions) { index ->
-            when (index) {
-                0 -> {
-                    form("Rename", "Name" to v.name, numeric = false) { editor.rename(id, it.single()) }
-                }
-
-                1 -> {
-                    form("Move", "From left (%)" to entered(v.x * 100), "From top (%)" to entered(v.y * 100)) {
-                        val x = it[0].number()
-                        val y = it[1].number()
-                        require(x in 0.0..100.0 && y in 0.0..100.0) { "Both positions must be from 0 to 100." }
-                        editor.move(id, x / 100, y / 100)
-                    }
-                }
-
-                2 -> {
-                    change { setMeasured(id, !v.isMeasured) }
-                }
-
-                3 -> {
-                    change { setCause(id) }
-                }
-
-                4 -> {
-                    change { setOutcome(id) }
-                }
-
-                5 -> {
-                    change { deleteSelection() }
-                }
+        val actions = linkedMapOf<String, () -> Unit>()
+        actions["Rename"] = {
+            form("Rename", "Name" to v.name, numeric = false) { editor.rename(id, it.single()) }
+        }
+        actions["Move"] = {
+            form("Move", "From left (%)" to entered(v.x * 100), "From top (%)" to entered(v.y * 100)) {
+                val x = it[0].number()
+                val y = it[1].number()
+                require(x in 0.0..100.0 && y in 0.0..100.0) { "Both positions must be from 0 to 100." }
+                editor.move(id, x / 100, y / 100)
             }
         }
+        actions[measure] = { change { setMeasured(id, !v.isMeasured) } }
+        if (v in study.causeChoices) actions["Use as cause"] = { change { setCause(id) } }
+        if (v in study.outcomeChoices) actions["Use as outcome"] = { change { setOutcome(id) } }
+        actions["Delete variable"] = { change { deleteSelection() } }
+        choose(v.name, actions.keys.toList()) { index -> actions.values.elementAt(index)() }
     }
 
     fun reconnect(
