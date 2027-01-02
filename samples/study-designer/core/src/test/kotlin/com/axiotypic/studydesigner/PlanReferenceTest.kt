@@ -4,6 +4,7 @@ import com.axiotypic.statistics.NormalEffects
 import com.axiotypic.statistics.PlannedTTest
 import com.axiotypic.studydesigner.causal.CausalAnalyst
 import com.axiotypic.studydesigner.causal.GraphEditor
+import com.axiotypic.studydesigner.causal.GraphFile
 import com.axiotypic.studydesigner.causal.GraphPage
 import com.axiotypic.studydesigner.causal.toPlan
 import com.axiotypic.studydesigner.causal.tutoringStudy
@@ -165,7 +166,15 @@ class PlanReferenceTest {
         assertTrue("85.12%" in report.markdown && "132" in report.html)
         val form = assertNotNull(graph.analysis.toPlan(10.0))
         val regression = StudyPlanner().plan(assertNotNull(form.inputs()))
-        val samples = listOf(graph.code() to report.markdown, regression.code to regression.report.markdown)
+        val study = GraphFile.read("dag { T [e] Y [o] U [latent] U -> { T Y } T -> M -> Y }")
+        val frontDoor = GraphPage(CausalAnalyst().analyze(study.inputs))
+        assertTrue("Front-door analysis" in frontDoor.report().markdown)
+        val samples =
+            listOf(
+                graph.code() to report.markdown,
+                regression.code to regression.report.markdown,
+                frontDoor.code() to frontDoor.report().markdown,
+            )
         val files =
             (plans.map { it.code } + samples.map { it.first }).mapIndexed { i, code ->
                 File(folder, "Plan$i.kt").apply { writeText(code) }

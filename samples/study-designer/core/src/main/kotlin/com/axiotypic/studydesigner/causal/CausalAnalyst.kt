@@ -108,7 +108,36 @@ private class Study(
                     Prediction(id(it.first), id(it.second), it.given.map(::id))
                 },
             hasAllPredictions = predictions.isComplete,
+            frontDoor = if (hasAnswer) null else frontDoor(),
         )
+    }
+
+    private fun frontDoor(): FrontDoor? {
+        val found = question.findFrontDoorSet().formula?.variables ?: return null
+        // As in .NET, try subsets of the returned set in order of size, then by mask.
+        // The editor allows at most 13 variables besides the two endpoints.
+        val ids =
+            (1 until (1 shl found.size))
+                .sortedBy { it.countOneBits() }
+                .asSequence()
+                .map { mask ->
+                    if (isCancelled()) throw CancellationException()
+                    found.filterIndexed { i, _ -> mask and (1 shl i) != 0 }
+                }.first { question.checkFrontDoor(it).hasFormula }
+                .map(::id)
+        val (carriers, others) = ids.partition { it in fromCause }
+        if (model.impossible != null) return FrontDoor(carriers, others, emptyList())
+
+        // Regress each carrier on the cause alone. In the joint outcome regression, read
+        // each carrier's coefficient while holding the cause and all other members fixed.
+        val steps =
+            carriers.map { carrier ->
+                FrontDoorStep(
+                    model.regress(cause, carrier, emptyList()).coefficient,
+                    model.regress(carrier, outcome, listOf(cause) + (ids - carrier)).coefficient,
+                )
+            }
+        return FrontDoor(carriers, others, steps)
     }
 
     private fun candidates(): List<List<Int>> =

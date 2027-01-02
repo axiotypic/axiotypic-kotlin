@@ -14,6 +14,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -235,6 +236,7 @@ class PlanTest : Instrumentation() {
         ui { view(R.id.undo).performClick() }
         waitForGraph()
         checkDrawing(graph)
+        checkFrontDoor(graph, clipboard)
         val file = File(targetContext.cacheDir, "study.json")
         try {
             ui { graph.document(Uri.fromFile(file), save = true) }
@@ -289,6 +291,41 @@ class PlanTest : Instrumentation() {
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
             check(labels.toList().containsAll(listOf("85.12%", "132", "230")))
         }
+    }
+
+    private fun checkFrontDoor(
+        graph: GraphActivity,
+        clipboard: ClipboardManager,
+    ) {
+        val text = "dag { T [e] Y [o] U [latent] U -> { T Y } T -> M -> Y }"
+        ui {
+            graph.editor.replaceStudy(GraphFile.read(text).inputs)
+            graph.refresh()
+        }
+        waitForGraph()
+        ui {
+            val labels = descendants(view(R.id.graph_summary)).filterIsInstance<TextView>()
+            check(labels.any { it.isAccessibilityHeading && it.text == "Front-door analysis" })
+            val summary = labels.joinToString { it.text }
+            check("Predict M from T." in summary && "Predict Y from T and M." in summary && "0.04 SD" in summary)
+            check("Power" !in summary && !view(R.id.transfer).isEnabled)
+            view(R.id.copy_graph).performClick()
+            val clip = checkNotNull(clipboard.primaryClip).getItemAt(0)
+            check("Front-door analysis" in clip.text.toString() && "Y ~ T + M" in checkNotNull(clip.htmlText))
+            val remedies = descendants(view(R.id.remedies)).filterIsInstance<Button>()
+            check(remedies.count() == 2)
+            remedies.first().performClick()
+        }
+        waitForGraph()
+        ui {
+            check(view(R.id.transfer).isEnabled)
+            val labels = descendants(view(R.id.graph_summary)).filterIsInstance<TextView>()
+            check(labels.none { it.text == "Front-door analysis" })
+            graph.editor.undo()
+            graph.editor.undo()
+            graph.refresh()
+        }
+        waitForGraph()
     }
 
     private fun checkDrawing(activity: GraphActivity) {

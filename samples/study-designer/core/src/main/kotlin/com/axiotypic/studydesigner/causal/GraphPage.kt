@@ -8,6 +8,19 @@ import com.axiotypic.studydesigner.literal
 import com.axiotypic.studydesigner.rounded
 import java.util.Locale
 
+data class FrontDoorRow(
+    val regression: String,
+    val keep: String,
+    val instruction: String,
+)
+
+data class FrontDoorGuide(
+    val result: String,
+    val rows: List<FrontDoorRow>,
+    val method: String,
+    val assumptions: String,
+)
+
 /** Prepare the text once on the analysis worker. The screen, clipboard and example use the same choices. */
 class GraphPage(
     val analysis: CausalAnalysis,
@@ -23,10 +36,49 @@ class GraphPage(
     val size = analysis.current.sizeText()
     val effect = analysis.effect?.let(::rounded)
     val estimate = analysis.current.coefficient?.let(::rounded)
+    val frontDoor = analysis.frontDoor?.let(::guide)
 
     private fun name(id: Int) = graph[id].name
 
     private fun names(ids: List<Int>) = ids.joinToString { name(it) }.ifEmpty { "None" }
+
+    private fun guide(plan: FrontDoor): FrontDoorGuide? {
+        val total = plan.estimate ?: return null
+        val carriers = names(plan.carriers)
+        val predictors = listOf(cause) + (plan.carriers + plan.others).map(::name)
+        val inputsText = predictors.dropLast(1).joinToString() + " and " + predictors.last()
+        val rows =
+            plan.carriers.mapIndexed { index, id ->
+                val response = name(id)
+                FrontDoorRow(
+                    "$response ~ $cause",
+                    "$cause (${rounded(plan.steps[index].fromCause)})",
+                    "Predict $response from $cause.",
+                )
+            }
+        val keep =
+            plan.carriers.zip(plan.steps).joinToString { (id, step) ->
+                "${name(id)} (${rounded(step.toOutcome)})"
+            }
+        val method =
+            if (plan.carriers.size == 1) {
+                "Multiply the two coefficients."
+            } else {
+                "For each intermediate variable, multiply the two coefficients. Add the products."
+            }
+        return FrontDoorGuide(
+            "The graph predicts a total effect of ${rounded(total)} SD through $carriers.",
+            rows +
+                FrontDoorRow(
+                    "$outcome ~ ${predictors.joinToString(" + ")}",
+                    keep,
+                    "Predict $outcome from $inputsText.",
+                ),
+            "$method The planner cannot give a sample size for this analysis.",
+            "Check that every effect of $cause on $outcome passes through $carriers. " +
+                "Check for missing causes that affect an intermediate variable and also $cause or $outcome.",
+        )
+    }
 
     private fun Double?.powerText() =
         when {
@@ -64,7 +116,13 @@ class GraphPage(
             analysis.impossible?.let {
                 add("Less than 0.1% of the variance of ${name(it.variable)} remains unexplained. Check the effects.")
             }
-            analysis.obstacle?.let { add("No measured choice works. ${reason(it)}") }
+            analysis.obstacle?.let {
+                add("No measured adjustment works. ${reason(it)}")
+                if (frontDoor != null) return@buildList
+                if (analysis.effectArrows.isNotEmpty() && analysis.impossible == null) {
+                    add("Another kind of analysis may work.")
+                }
+            }
             if (!analysis.current.isValid) {
                 if (analysis.obstacle == null) add(analysis.current.reasonText())
                 if (effect != null && estimate != effect) {
@@ -151,7 +209,17 @@ class GraphPage(
             )
             heading(2, "Result")
             paragraph(notice)
-            if (effect != null) {
+            if (frontDoor != null) {
+                heading(2, "Front-door analysis")
+                paragraph(frontDoor.result)
+                paragraph("In each regression, predict the variable on the left from those on the right.")
+                table(
+                    listOf("Regression", "Coefficients to keep"),
+                    frontDoor.rows.map { listOf(it.regression, it.keep) },
+                )
+                paragraph(frontDoor.method)
+                paragraph(frontDoor.assumptions)
+            } else if (effect != null) {
                 paragraph("Total effect $effect SD. Estimate $estimate SD. Power $power.")
                 table(listOf("Target power", "People needed"), listOf(listOf(target, size)))
             }
@@ -168,6 +236,7 @@ class GraphPage(
             val rows = reportChoices()
             paragraph("Showing ${rows.size} of ${analysis.choiceCount} choices, including the current adjustment.")
             table(listOf("Adjust for", "Estimate", "Power", "People", "Assessment"), rows)
+            if (frontDoor != null && remedies.isNotEmpty()) heading(2, "Other ways to answer the question")
             remedies.forEach(::paragraph)
             heading(2, "Predictions")
             paragraph(predictionCount)
