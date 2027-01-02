@@ -38,6 +38,16 @@ public class TotalEffectQuestion internal constructor(
     private fun forbidden(v: DagVariable) = v in fromOutcome || v in fromMediator
 
     /**
+     * Check whether [mediators] identify the total effect by the front-door rule.
+     * Repeated inputs count once. An endpoint or a variable from another graph is an argument error.
+     */
+    public fun checkFrontDoor(mediators: Iterable<DagVariable> = emptyList()): FrontDoorCheck =
+        FrontDoorSearch(this, toOutcome).check(graph.readSet(treatment, outcome, mediators))
+
+    /** Find one observed front-door set in linear time. The set need not be the smallest. */
+    public fun findFrontDoorSet(): FrontDoorCheck = FrontDoorSearch(this, toOutcome).find()
+
+    /**
      * Check the entire set, including any collider paths it opens. Repeated variables count once.
      * A latent input is a finding. An endpoint or a variable outside this graph is an argument error.
      */

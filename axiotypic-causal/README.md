@@ -123,6 +123,33 @@ limit checks whether any results exist. An unsupported adjustment question alway
 By default the searches check for thread interruption. You can pass an `isCancelled` function instead.
 Cancellation throws `CancellationException` and returns no partial list.
 
+## Check the front-door rule
+
+Suppose prior knowledge affects both tutoring and the score, but the study cannot measure it.
+If tutoring changes the score only through practice, the graph can still identify the effect.
+
+```kotlin
+import com.axiotypic.causal.Dagitty
+
+val graph = Dagitty.read("dag { prior [latent] prior -> { tutoring score } tutoring -> practice -> score }").graph
+val question = graph.totalEffect(graph["tutoring"], graph["score"])
+question.hasAdjustmentSet() // false
+val check = question.checkFrontDoor(listOf(graph["practice"]))
+check.hasFormula // true
+question.findFrontDoorSet().variables.map { it.id } // [practice]
+```
+
+Every directed path from tutoring to the score must pass through the proposed set. No open path
+starting with an arrow into tutoring may reach a member. Holding tutoring fixed must block the
+paths from the set to the score that start with an arrow into the set and stay outside it.
+The endpoints and the set must all be observed. For each failed path condition, `diagnostics`
+gives one path and the directions of its arrows.
+
+`findFrontDoorSet()` searches in linear time and may include more variables than necessary.
+The formula describes how to average over the treatment and the intermediate variables.
+Check its `supportRequirement` against the data. If the graph has no directed path between the
+endpoints, the total effect is zero and the check returns no formula.
+
 ## Read DAGitty text
 
 ```kotlin
