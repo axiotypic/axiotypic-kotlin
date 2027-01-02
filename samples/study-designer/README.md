@@ -36,6 +36,12 @@ if you switch from two groups to paired changes, the number per group becomes th
 Check that the SD now describes changes. Clearing **Allow for an uncertain gain** hides the SD of gains
 and keeps its value for when you select it again.
 
+Under **Names and units**, enter the outcome, its unit and what you count, in the plural.
+For example, use thickness, nm and plates. Check **Plan for a decrease** if a lower value is the goal.
+For a decrease of 5 nm, enter 5. The charts and code measure change in the chosen direction, so a
+positive value means a decrease in this example. Changing the unit label does not convert the numbers.
+A regression uses the direction of the effect in the graph.
+
 **Study counts** opens the repeated-studies example. Move the slider to change how many of 200 independent
 studies found a gain. At 160 successes the estimated rate is 80%. Its 95% Wilson interval runs from 73.9% to 85%.
 The counts are hypothetical. The app does not run a simulation.

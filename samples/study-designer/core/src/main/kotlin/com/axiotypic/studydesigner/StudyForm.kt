@@ -16,7 +16,7 @@ data class FormRow(
     val fields: List<FormField>,
 ) : FormItem
 
-enum class FieldType { NUMBER, WHOLE, SWITCH, CHOICE, LIST }
+enum class FieldType { NUMBER, WHOLE, SWITCH, CHOICE, LIST, TEXT }
 
 data class FormField(
     val key: String,
@@ -71,37 +71,51 @@ internal fun TestFields.form(
     description: String? = null,
     update: (TestFields) -> StudyInputs,
 ): StudyForm {
+    val change = model.words.change
+    val opposite = model.words.opposite
     val items =
         buildList {
             description?.let { add(FormNote(it)) }
             add(
                 FormRow(
                     listOf(
-                        FormField(Field.GAIN, "Expected gain", promptWhenEmpty = true),
+                        FormField(Field.GAIN, words.amount("Expected $change"), promptWhenEmpty = true),
                         FormField(Field.SIZE, model.unit, FieldType.WHOLE),
                     ),
                 ),
             )
-            add(FormField(UNCERTAIN, "Allow for an uncertain gain", FieldType.SWITCH))
+            add(FormField(UNCERTAIN, "Allow for an uncertain $change", FieldType.SWITCH))
             add(
                 FormRow(
                     listOf(
-                        FormField(Field.SPREAD, model.spreadLabel),
-                        FormField(Field.GAIN_SD, "SD of gains"),
+                        FormField(Field.SPREAD, words.amount(model.spreadLabel)),
+                        FormField(Field.GAIN_SD, words.amount("SD of ${change}s")),
                     ),
                 ),
             )
             add(
                 FormNote(
-                    "SD means standard deviation. It measures how widely the scores or changes vary. " +
-                        "For an uncertain gain, also give the SD of plausible gains.",
+                    "SD means standard deviation. It measures how widely the measurements or changes vary. " +
+                        "For an uncertain $change, also give the SD of plausible ${change}s.",
                 ),
             )
-            add(FormField(TWO_SIDED, "Test for a gain or loss (two-sided)", FieldType.SWITCH))
+            add(FormField(TWO_SIDED, "Test for a $change or $opposite (two-sided)", FieldType.SWITCH))
             add(FormRow(listOf(FormField(Field.LEVEL, "Significance level"), FormField(Field.TARGET, "Target (%)"))))
         }
+    val names =
+        buildList {
+            add(FormField(Field.OUTCOME, "Outcome", FieldType.TEXT))
+            add(FormField(Field.UNIT, "Measurement unit", FieldType.TEXT))
+            add(FormField(Field.COUNTED, "What you count (plural)", FieldType.TEXT))
+            if (description == null) {
+                add(FormField(Field.DECREASE, "Plan for a decrease", FieldType.SWITCH))
+            }
+            if (model.words.decrease) {
+                add(FormNote("Enter the decrease as a positive amount. Positive values mean a lower outcome."))
+            }
+        }
     return StudyForm(
-        listOf(FormSection("", items)),
+        listOf(FormSection("", items), FormSection("Names and units", names)),
         mapOf(
             Field.GAIN to gain,
             Field.SIZE to size,
@@ -111,6 +125,10 @@ internal fun TestFields.form(
             TWO_SIDED to twoSided.toString(),
             Field.LEVEL to level,
             Field.TARGET to target,
+            Field.OUTCOME to words.outcome,
+            Field.UNIT to words.unit,
+            Field.COUNTED to words.counted,
+            Field.DECREASE to words.decrease.toString(),
         ),
         if (gainIsUncertain) emptySet() else setOf(Field.GAIN_SD),
     ) { key, text ->
@@ -124,6 +142,10 @@ internal fun TestFields.form(
                 TWO_SIDED -> copy(twoSided = text.toBooleanStrict())
                 Field.LEVEL -> copy(level = text)
                 Field.TARGET -> copy(target = text)
+                Field.OUTCOME -> copy(words = words.copy(outcome = text))
+                Field.UNIT -> copy(words = words.copy(unit = text))
+                Field.COUNTED -> copy(words = words.copy(counted = text))
+                Field.DECREASE -> copy(words = words.copy(decrease = text.toBooleanStrict()))
                 else -> error("Unknown test field.")
             }
         update(changed)

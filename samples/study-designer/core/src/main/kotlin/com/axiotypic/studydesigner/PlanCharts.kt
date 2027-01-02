@@ -130,25 +130,29 @@ private fun StudyPlan.estimates(): Chart {
             Point(it, densityAt(it / error) / error)
         }
     }
-    val loss = if (inputs.twoSided) " A loss counts below -${rounded(limit)}." else ""
+    val words = inputs.words
+    val change = words.change
+    val other = words.otherResult
+    val opposite = other.replaceFirstChar { it.uppercase() }
+    val loss = if (inputs.twoSided) " $opposite counts below -${rounded(limit)}." else ""
     val wrong = result.power * result.wrongSignRate
     val chances =
         if (inputs.twoSided) {
-            "At the expected gain, ${percent(
+            "At the expected $change, ${percent(
                 result.power - wrong,
-            )} of studies find a gain and ${percent(wrong)} a loss."
+            )} of studies find a $change and ${percent(wrong)} $other."
         } else {
-            "At the expected gain, ${percent(result.power)} of studies find a gain."
+            "At the expected $change, ${percent(result.power)} of studies find a $change."
         }
     return Chart(
         "What one study might estimate",
-        "Scaled estimates above ${rounded(limit)} points count as a gain.$loss $chances " +
-            "With no true gain, ${percent(inputs.level)} of results are significant. " +
+        "Scaled estimates above ${rounded(limit)} ${words.unit} count as a $change.$loss $chances " +
+            "With no true $change, ${percent(inputs.level)} of results are significant. " +
             "Shading marks significant results after scaling estimates to the planned spread.",
-        "Scaled estimate (points)",
+        "Scaled ${if (words.decrease) "decrease" else "estimate"} (${words.unit})",
         listOf(
-            Line("No gain", Ink.MUTED, density(0.0)),
-            Line("Gain of ${entered(inputs.gain)}", Ink.POWER, density(inputs.gain)),
+            Line("No $change", Ink.MUTED, density(0.0)),
+            Line("${words.heading} of ${entered(inputs.gain)}", Ink.POWER, density(inputs.gain)),
         ),
         verticals = cuts,
         shadeTails = true,
@@ -198,6 +202,7 @@ private fun StudyPlan.plausible(
     sd: Double,
     probability: Double,
 ): Chart {
+    val change = inputs.words.change
     // For a two-sided claim only the upper half of the level can count as a genuine gain.
     val level = if (inputs.twoSided) inputs.level / 2 else inputs.level
     val test = inputs.test(direction = AlternativeHypothesis.GREATER, alpha = level)
@@ -214,12 +219,12 @@ private fun StudyPlan.plausible(
             Point(it.x, if (it.x <= 0) 0.0 else it.y * test.power(inputs.size, it.x))
         }
     return Chart(
-        "Which plausible gains the study would find",
-        "The study finds a real gain in ${percent(probability)} of studies. Small gains are easier to miss. " +
-            "Zero and negative gains never count as successes.",
-        "True gain (points)",
+        "Which plausible ${change}s the study would find",
+        "The study finds a real $change in ${percent(probability)} of studies. Small ${change}s are easier to miss. " +
+            "Zero and negative ${change}s never count as successes.",
+        "True $change (${inputs.words.unit})",
         listOf(
-            Line("All plausible gains", Ink.MUTED, all, fill = true),
+            Line("All plausible ${change}s", Ink.MUTED, all, fill = true),
             Line("Found", Ink.SUCCESS, found, fill = true),
         ),
         verticals = if (gains.first() < 0) listOf(0.0) else emptyList(),
@@ -227,6 +232,7 @@ private fun StudyPlan.plausible(
 }
 
 private fun StudyPlan.sensitivity(): Chart {
+    val change = inputs.words.change
     val larger = inputs.test(1.2 * inputs.spread)
     val limit = niceLimit(maxOf(1.4 * inputs.gain, 1.5 * larger.findEffect(inputs.size, 0.95)))
     val gains = grid(0.0, limit, 60)
@@ -245,10 +251,10 @@ private fun StudyPlan.sensitivity(): Chart {
     }
     val noisier = line(1.2 * inputs.spread, Ink.MUTED)
     return Chart(
-        "If the gain or spread changes",
-        "With a 20% larger standard deviation, power at the expected gain changes from ${percent(result.power)} " +
-            "to ${percent(checkNotNull(noisier.marker).y)}. The markers show the expected gain.",
-        "True gain (points)",
+        "If the $change or spread changes",
+        "With a 20% larger standard deviation, power at the expected $change changes from ${percent(result.power)} " +
+            "to ${percent(checkNotNull(noisier.marker).y)}. The markers show the expected $change.",
+        "True $change (${inputs.words.unit})",
         listOf(line(0.8 * inputs.spread, Ink.SUCCESS), line(inputs.spread, Ink.POWER), noisier),
         target = inputs.target,
     )
