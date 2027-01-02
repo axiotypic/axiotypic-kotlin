@@ -69,13 +69,15 @@ private fun TextView.share(
 
 internal fun LinearLayout.showSummary(plan: StudyPage) {
     removeAllViews()
-    val main = row()
-    main.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-    for ((name, value) in plan.chances) {
-        val tile = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        tile.label(name, 15, Color.WHITE)
-        tile.label(value, 29, mint, bold = true)
-        main.addView(tile, LinearLayout.LayoutParams(0, -2, 1f))
+    for (pair in plan.chances.chunked(2)) {
+        val main = row()
+        main.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        for ((name, value) in pair) {
+            val tile = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            tile.label(name, 15, Color.WHITE)
+            tile.label(value, 29, mint, bold = true)
+            main.addView(tile, LinearLayout.LayoutParams(0, -2, 1f))
+        }
     }
     for ((name, value) in plan.targets) {
         row().apply {
@@ -240,6 +242,11 @@ internal class PlanChartView(
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(2).toFloat()
             canvas.drawPath(path, paint)
+            line.targetMarker?.let {
+                paint.style = Paint.Style.STROKE
+                paint.pathEffect = null
+                canvas.drawCircle(x(it.x), y(it.y), dp(6).toFloat(), paint)
+            }
             line.marker?.let {
                 paint.style = Paint.Style.FILL
                 paint.pathEffect = null

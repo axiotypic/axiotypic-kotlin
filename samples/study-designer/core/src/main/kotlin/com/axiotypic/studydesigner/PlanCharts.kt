@@ -18,6 +18,7 @@ data class Line(
     val points: List<Point>,
     val fill: Boolean = false,
     val marker: Point? = null,
+    val targetMarker: Point? = null,
 )
 
 data class Chart(
@@ -77,6 +78,7 @@ internal fun StudyPlan.charts() =
         add(estimates())
         add(bySize())
         if (inputs.gainSd != null && assurance != null) add(plausible(inputs.gainSd, assurance))
+        if (narrow != null && sizes.precision != null) add(precision(narrow, sizes.precision))
         add(sensitivity())
     }
 
@@ -204,6 +206,48 @@ private fun StudyPlan.bySize(): Chart {
     )
 }
 
+private fun StudyPlan.precision(
+    chance: Double,
+    needed: StudySize,
+): Chart {
+    val planned = Point(inputs.size.toDouble(), chance)
+    val recommended = needed.size?.let { Point(it.toDouble(), needed.probability) }
+    // A cached size grid need not contain either current marker. Add both, then refine
+    // the steep part of the curve without making a power or assurance calculation there.
+    val test = inputs.test()
+    val samples = curve.associateTo(sortedMapOf()) { it.size to checkNotNull(it.narrow) }
+    samples[inputs.size] = chance
+    samples[needed.size ?: needed.largestSize] = needed.probability
+
+    fun refine(
+        left: Int,
+        right: Int,
+    ) {
+        if (right - left <= 1 || kotlin.math.abs(samples.getValue(right) - samples.getValue(left)) <= 0.025) return
+        checkCancelled()
+        val middle = left + (right - left) / 2
+        samples[middle] = test.probabilityOfWidth(middle, inputs.narrowWidth)
+        refine(left, middle)
+        refine(middle, right)
+    }
+    samples.keys
+        .toList()
+        .zipWithNext()
+        .forEach { (left, right) -> refine(left, right) }
+    val points = samples.map { (size, value) -> Point(size.toDouble(), value) }
+    val message =
+        needed.size?.let { "The first size to reach ${inputs.targetLabel} is $it ${inputs.model.countLabel}." }
+            ?: "The target requires more than ${needed.largestSize} ${inputs.model.countLabel}."
+    return Chart(
+        "Precision by size",
+        "${inputs.intervalHelp} At ${inputs.countLabel}, the chance is ${percent(chance)}. $message",
+        inputs.model.unit,
+        listOf(Line("Narrow interval", Ink.POWER, points, marker = planned, targetMarker = recommended)),
+        target = inputs.target,
+        counts = true,
+    )
+}
+
 private fun StudyPlan.plausible(
     sd: Double,
     probability: Double,
@@ -213,27 +257,33 @@ private fun StudyPlan.plausible(
     val level = if (inputs.twoSided) inputs.level / 2 else inputs.level
     val test = inputs.test(direction = AlternativeHypothesis.GREATER, alpha = level)
     val gains = grid(inputs.gain - 3.4 * sd, inputs.gain + 3.4 * sd, 120).toMutableList()
-    if (gains.first() < 0 && 0.0 !in gains) gains.add(gains.indexOfFirst { it > 0 }, 0.0)
+    val minimum = inputs.gainThatMatters
+    val showMinimum = minimum in gains.first()..gains.last()
+    if (showMinimum && minimum !in gains) gains.add(gains.indexOfFirst { it > minimum }, minimum)
     val all =
         gains.map {
             val z = (it - inputs.gain) / sd
             Point(it, exp(-z * z / 2) / (sd * sqrt(2 * PI)))
         }
     val found =
-        all.map {
-            checkCancelled()
-            Point(it.x, if (it.x <= 0) 0.0 else it.y * test.power(inputs.size, it.x))
+        buildList {
+            for (point in all) {
+                checkCancelled()
+                // At a positive threshold the shaded area begins with a vertical edge.
+                if (point.x == minimum && minimum > 0) add(Point(minimum, 0.0))
+                val counts = point.x > 0 && point.x >= minimum
+                add(Point(point.x, if (counts) point.y * test.power(inputs.size, point.x) else 0.0))
+            }
         }
     return Chart(
         "Which plausible ${change}s the study would find",
-        "The study finds a real $change in ${percent(probability)} of studies. Small ${change}s are easier to miss. " +
-            "Zero and negative ${change}s never count as successes.",
+        "Assurance is ${percent(probability)}. ${inputs.assuranceHelp}",
         "True $change (${inputs.words.unit})",
         listOf(
             Line("All plausible ${change}s", Ink.MUTED, all, fill = true),
             Line("Found", Ink.SUCCESS, found, fill = true),
         ),
-        verticals = if (gains.first() < 0) listOf(0.0) else emptyList(),
+        verticals = if (showMinimum) listOf(minimum) else emptyList(),
     )
 }
 

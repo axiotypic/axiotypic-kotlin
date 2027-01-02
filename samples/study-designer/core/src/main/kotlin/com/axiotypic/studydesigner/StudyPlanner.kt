@@ -10,33 +10,43 @@ import kotlin.math.round
 internal data class Targets(
     val power: StudySize,
     val assurance: StudySize?,
+    val precision: StudySize?,
 )
 
 internal data class SizePoint(
     val size: Int,
     val power: Double,
     val assurance: Double?,
+    val narrow: Double?,
 )
 
 class StudyPlan internal constructor(
     val inputs: PlanInputs,
     internal val result: StudyResult,
     internal val assurance: Double?,
+    internal val narrow: Double?,
     internal val sizes: Targets,
     internal val smallestGain: Double,
     internal val curve: List<SizePoint>,
 ) {
+    internal val shareTooSmall =
+        inputs.gainSd?.let {
+            NormalEffects(inputs.gain, it).probabilityBelow(inputs.gainThatMatters)
+        } ?: 0.0
     val table = sizeTable()
     val notice = sizeNotice()
     val chances =
         listOfNotNull(
             "Power" to inputs.model.displayPower(result.power),
             assurance?.let { "Assurance" to percent(it) },
+            narrow?.let { "Narrow interval" to percent(it) },
+            if (inputs.twoSided) "Wrong direction" to percent(result.wrongSignRate) else null,
         )
     val targets = targetRows()
     val details = detailRows()
     val charts = charts()
     private val change = inputs.words.change
+    private val sides = if (inputs.twoSided) "two-sided" else "one-sided"
     val page =
         StudyPage(
             assumptions = inputs.assumptions(),
@@ -57,10 +67,15 @@ class StudyPlan internal constructor(
             tableTitle = "Chances by size",
             help =
                 listOfNotNull(
-                    "Power is the chance of a significant result if the true $change equals the expected $change.",
-                    assurance?.let {
-                        "Assurance is the chance of finding a real $change, " +
-                            "averaged over the plausible ${change}s."
+                    "Power is the chance of a significant result in a $sides test " +
+                        "if the true $change equals the expected $change.",
+                    assurance?.let { inputs.assuranceHelp },
+                    narrow?.let { inputs.intervalHelp },
+                    if (inputs.twoSided) {
+                        "Wrong direction is the share of significant results that show ${inputs.words.otherResult} " +
+                            "when the true $change equals the expected $change."
+                    } else {
+                        null
                     },
                 ),
             code = inputs.model.code(inputs),
@@ -84,14 +99,18 @@ class StudyPlanner {
         checkCancelled()
         val test = inputs.test()
         val effects = inputs.gainSd?.let { NormalEffects(inputs.gain, it) }
+
+        fun narrow(size: Int) = if (inputs.twoSided) test.probabilityOfWidth(size, inputs.narrowWidth) else null
+
         val key = inputs.copy(size = 0)
         val sizes =
             search?.takeIf { it.first == key }?.second ?: run {
                 val power = test.findSize(inputs.target, inputs.gain)
                 checkCancelled()
-                val success = effects?.let { test.findSize(inputs.target, it) }
+                val success = effects?.let { test.findSize(inputs.target, it, inputs.gainThatMatters) }
                 checkCancelled()
-                Targets(power, success).also { search = key to it }
+                val precision = if (inputs.twoSided) test.findSizeForWidth(inputs.target, inputs.narrowWidth) else null
+                Targets(power, success, precision).also { search = key to it }
             }
 
         // Keep distant targets in the report without compressing the chart around zero.
@@ -111,8 +130,9 @@ class StudyPlanner {
                             it,
                             test.power(it, inputs.gain),
                             effects?.let { distribution ->
-                                test.assurance(it, distribution)
+                                test.assurance(it, distribution, inputs.gainThatMatters)
                             },
+                            narrow(it),
                         )
                     }
                 checkCancelled()
@@ -121,9 +141,9 @@ class StudyPlanner {
             }
         val size = inputs.size
         val result = test.result(size, inputs.gain)
-        val assurance = effects?.let { test.assurance(size, it) }
+        val assurance = effects?.let { test.assurance(size, it, inputs.gainThatMatters) }
         checkCancelled()
-        return StudyPlan(inputs, result, assurance, sizes, test.findEffect(size, inputs.target), curve)
+        return StudyPlan(inputs, result, assurance, narrow(size), sizes, test.findEffect(size, inputs.target), curve)
     }
 }
 
