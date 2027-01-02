@@ -38,7 +38,7 @@ fun entered(value: Double): String = BigDecimal.valueOf(value).stripTrailingZero
 
 private fun count(value: Int) = String.format(Locale.US, "%,d", value)
 
-internal val PlanInputs.countLabel get() = "${count(size)} ${model.unit.lowercase()}"
+internal val PlanInputs.countLabel get() = "${count(size)} ${model.countLabel}"
 internal val PlanInputs.targetLabel get() = entered(targetPercent) + "%"
 
 internal fun percent(value: Double): String =
@@ -74,17 +74,18 @@ internal fun StudyPlan.sizeNotice(): String? {
     return when {
         success?.status == PlannedSizeStatus.OUT_OF_REACH -> {
             "No size can reach $target assurance. The ceiling is ${inputs.ceilingLabel(success.ceiling)} because " +
-                "${percent(1 - success.ceiling)} of the plausible gains are below zero."
+                "${percent(1 - success.ceiling)} of the plausible ${inputs.words.change}s are below zero."
         }
 
         success?.status == PlannedSizeStatus.LARGEST_SIZE_TOO_SMALL -> {
             val ceiling = inputs.ceilingLabel(success.ceiling)
             "Assurance can reach $target, but it takes more than the search limit of $limit " +
-                "${inputs.model.unit.lowercase()}. The ceiling is $ceiling."
+                "${inputs.model.countLabel}. The ceiling is $ceiling."
         }
 
         sizes.power.size == null -> {
-            "No size up to $limit reaches $target power. The expected gain is small relative to the spread."
+            "No size up to $limit reaches $target power. " +
+                "The expected ${inputs.words.change} is small relative to the spread."
         }
 
         else -> {
@@ -106,16 +107,19 @@ internal fun StudyPlan.sizeTable(): Table {
 
 internal fun StudyPlan.targetRows(): List<Pair<String, String>> =
     buildList {
-        val unit = inputs.model.unit.lowercase()
+        val unit = inputs.model.countLabel
         val target = inputs.targetLabel
         add("Size for $target power ($unit)" to sizes.power.describe())
         sizes.assurance?.let { add("Size for $target assurance ($unit)" to it.describe()) }
-        if (assurance == null) add("Smallest gain for $target power" to "${rounded(smallestGain)} points")
+        if (assurance == null) {
+            add("Smallest ${inputs.words.change} for $target power" to "${rounded(smallestGain)} ${inputs.words.unit}")
+        }
     }
 
 internal fun StudyPlan.detailRows(): List<Pair<String, String>> =
     buildList {
-        add("Gain cutoff at the planned SD (points)" to rounded(result.criticalEstimate))
+        val words = inputs.words
+        add("${words.heading} cutoff at the planned SD (${words.unit})" to rounded(result.criticalEstimate))
         add("Standard error" to rounded(result.standardError))
         add("Degrees of freedom" to count(result.degreesOfFreedom.toInt()))
         add("Wrong sign among significant results" to percent(result.wrongSignRate))
@@ -178,10 +182,15 @@ internal fun PlanInputs.assumptions() =
     listOf(
         "Design" to model.kind.title,
         model.unit to count(size),
-        "Expected gain" to entered(gain),
+        words.amount("Expected ${words.change}") to entered(gain),
         model.spreadLabel to entered(spread),
-        "SD of plausible gains" to (gainSd?.let(::entered) ?: "Fixed gain"),
-        "Claim" to if (twoSided) "Gain or loss (two-sided)" else "Gain only (one-sided)",
+        "SD of plausible ${words.change}s" to (gainSd?.let(::entered) ?: "Fixed ${words.change}"),
+        "Claim" to
+            if (twoSided) {
+                "${words.heading} or ${words.opposite} (two-sided)"
+            } else {
+                "${words.heading} only (one-sided)"
+            },
         "Significance level" to entered(level),
         "Target" to targetLabel,
     )

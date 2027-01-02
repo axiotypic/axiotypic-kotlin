@@ -78,6 +78,28 @@ class StudyDraftTest {
     }
 
     @Test
+    fun `custom words follow the design and keep unfinished edits`() {
+        val study =
+            draft
+                .edit(Field.GAIN, "5")
+                .edit(Field.COUNTED, "plates")
+                .edit(Field.UNIT, "nm")
+                .edit(Field.OUTCOME, "thickness")
+                .edit(Field.DECREASE, "true")
+        val paired = study.choose(StudyDesign.PAIRED)
+        val page = StudyPlanner().calculate(paired.inputs)
+        assertEquals("Pairs of plates", assertNotNull(page.table).headings.first())
+        assertTrue("changes in thickness" in page.report.markdown)
+        assertTrue("True decrease (nm)" in page.charts.last().axis)
+        assertEquals(study.inputs, paired.choose(StudyDesign.TWO_GROUPS).inputs)
+        for (value in listOf(" ", "x".repeat(61), "two\nlines")) {
+            val invalid = paired.edit(Field.UNIT, value)
+            assertEquals(value, invalid.inputs.form.values[Field.UNIT])
+            assertEquals(setOf(Field.UNIT), invalid.inputs.problems.keys)
+        }
+    }
+
+    @Test
     fun `the first kind supplies defaults and identifiers are unique`() {
         assertFailsWith<IllegalArgumentException> { StudyDraft(emptyList()) }
         assertFailsWith<IllegalArgumentException> { StudyDraft(listOf(RegressionStudy)) }

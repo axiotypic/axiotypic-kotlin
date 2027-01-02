@@ -38,11 +38,15 @@ class PlanReferenceTest {
 
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 
-    private fun JsonObject.plan(): StudyPlan {
+    private fun JsonObject.plan(words: StudyWords = StudyWords()): StudyPlan {
         val inputs = getValue("inputs").jsonObject
         val kind = StudyDesign.entries.single { it.id == inputs.text("design") }
         val sd = inputs.getValue("gainStandardDeviation")
         var draft = StudyDraft().choose(kind)
+        draft = draft.edit(Field.OUTCOME, words.outcome)
+        draft = draft.edit(Field.UNIT, words.unit)
+        draft = draft.edit(Field.COUNTED, words.counted)
+        draft = draft.edit(Field.DECREASE, words.decrease.toString())
         draft = draft.edit(Field.GAIN, inputs.text("gain"))
         draft = draft.edit(Field.SPREAD, inputs.text("standardDeviation"))
         draft = draft.edit(UNCERTAIN, (sd != JsonNull).toString())
@@ -143,6 +147,27 @@ class PlanReferenceTest {
             }
         }
 
+    @TestFactory
+    fun decreases() =
+        cases.map { case ->
+            dynamicTest(case.text("name")) {
+                val original = case.plan()
+                val plan = case.plan(StudyWords("thickness", "nm", "plates", decrease = true))
+                assertEquals(original.result, plan.result)
+                assertEquals(original.assurance, plan.assurance)
+                assertEquals(original.sizes, plan.sizes)
+                assertEquals(original.smallestGain, plan.smallestGain)
+                assertTrue("decrease" in plan.report.markdown)
+                assertTrue("thickness" in plan.report.html)
+                val charts = plan.charts.flatMap { chart -> listOf(chart.axis) + chart.lines.map { it.label } }
+                val text =
+                    (listOf(plan.report.markdown, plan.report.html, plan.code) + plan.page.help + charts)
+                        .joinToString()
+                        .lowercase()
+                for (word in listOf("people", "scores", "points")) assertTrue(word !in text, word)
+            }
+        }
+
     @Test
     fun `the code shown for each plan compiles and prints its results`(
         @TempDir folder: File,
@@ -161,15 +186,23 @@ class PlanReferenceTest {
         val frontDoor = GraphPage(CausalAnalyst().analyze(study.inputs))
         assertTrue("Front-door analysis" in frontDoor.report().markdown)
         val precision = StudyPlanner().calculate(PrecisionInputs("100"))
+        val named = cases.first().plan(StudyWords("film \"A\" | <x> \$unit", "nm", "plates", decrease = true))
+        val lowered =
+            form.copy(
+                regression = form.regression.copy(lowersOutcome = true),
+                fields = form.fields.copy(words = named.inputs.words),
+            )
+        val lowerPlan = StudyPlanner().calculate(lowered)
         val samples =
             listOf(
                 precision.code to "Reading: 1.96\nSpelling: 3.92",
                 graph.code() to report.markdown,
                 regression.code to regression.report.markdown,
+                lowerPlan.code to lowerPlan.report.markdown,
                 frontDoor.code() to frontDoor.report().markdown,
             )
         val files =
-            (plans.map { it.code } + samples.map { it.first }).mapIndexed { i, code ->
+            (plans.map { it.code } + samples.map { it.first } + named.code).mapIndexed { i, code ->
                 File(folder, "Plan$i.kt").apply { writeText(code) }
             }
         val classpath =
@@ -210,6 +243,9 @@ class PlanReferenceTest {
                 return output.toString().trim()
             }
             samples.forEachIndexed { index, sample -> assertEquals(sample.second.trim(), run(plans.size + index)) }
+            val output = run(plans.size + samples.size).lines()
+            assertEquals("Decrease in film \"A\" | <x> \$unit (nm), counted in plates per group.", output.first())
+            assertEquals(run(0).lines(), output.drop(1))
             plans.forEachIndexed { i, plan ->
                 val input = plan.inputs
                 val test =

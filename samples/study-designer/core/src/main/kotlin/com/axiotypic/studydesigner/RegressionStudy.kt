@@ -24,7 +24,7 @@ data class RegressionInputs(
     val fields: TestFields,
 ) : StudyInputs {
     override val kind = RegressionStudy
-    private val model = RegressionModel(regression)
+    private val model = RegressionModel(regression, fields.words.copy(decrease = regression.lowersOutcome))
     override val problems = fields.problems(model)
     override val form get() = fields.form(model, regression.description) { copy(fields = it) }
 
@@ -49,14 +49,14 @@ fun PlanForm(
     target: String,
     twoSided: Boolean = false,
     regression: RegressionDesign,
-) = design.open(regression, TestFields(gain, spread, gainSd, size, level, target, twoSided))
+    words: StudyWords = StudyWords(),
+) = design.open(regression, TestFields(gain, spread, gainSd, size, level, target, twoSided, words = words))
 
 private data class RegressionModel(
     val regression: RegressionDesign,
+    override val words: StudyWords,
 ) : TestModel {
     override val kind = RegressionStudy
-    override val unit = "People"
-    override val spreadLabel = "SD of scores"
     override val minimum = regression.adjusted.size + 4
     override val gainRange = regressionGainRange
     override val notes =
@@ -180,6 +180,10 @@ private fun PlanInputs.regressionCode(model: RegressionDesign): String =
             )}\", \"${entered(spread)}\", ${gainSd?.let { entered(it).literal() }},",
         )
         appendLine("        \"$size\", \"$level\", \"$targetPercent\", $twoSided, regression,")
+        if (words.custom) {
+            val names = listOf(words.outcome, words.unit, words.counted).joinToString { it.literal() }
+            appendLine("        StudyWords($names, decrease = ${words.decrease}),")
+        }
         appendLine("    )")
         appendLine("    val plan = StudyPlanner().plan(checkNotNull(form.inputs()))")
         appendLine("    println(plan.report.markdown)")

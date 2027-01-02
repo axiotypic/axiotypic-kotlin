@@ -218,7 +218,7 @@ class StudyFormView(
                 numbers.add(input)
                 when (field.type) {
                     FieldType.WHOLE -> input.inputType = InputType.TYPE_CLASS_NUMBER
-                    FieldType.LIST -> input.inputType = InputType.TYPE_CLASS_TEXT
+                    FieldType.TEXT, FieldType.LIST -> input.inputType = InputType.TYPE_CLASS_TEXT
                     else -> Unit
                 }
                 input.addTextChangedListener(

@@ -103,7 +103,9 @@ class PlanTest : Instrumentation() {
             check(!view(R.id.copy).isShown)
             check((view(R.id.design) as Spinner).count == 3)
             val editors = descendants(view(R.id.form)).filter { it is EditText || it is CheckBox }
-            val order = listOf("gain", "size", "uncertain", "spread", "gainSd", "twoSided", "level", "target")
+            val order =
+                listOf("gain", "size", "uncertain", "spread", "gainSd", "twoSided", "level", "target") +
+                    listOf("outcome", "unit", "counted", "decrease")
             check(editors.map { it.tag }.toList() == order)
             for (editor in editors.filterIsInstance<EditText>()) {
                 check(label(editor.tag as String).labelFor == editor.id)
@@ -134,6 +136,7 @@ class PlanTest : Instrumentation() {
             }
         check("| 64 | 80.1% | 66.7% |" in checkNotNull(report.text).toString())
         check("<td>66.7%</td>" in checkNotNull(report.htmlText))
+        checkWords()
         val size = ui { field("size") }
         ui {
             size.requestFocus()
@@ -158,6 +161,26 @@ class PlanTest : Instrumentation() {
             check(labels.any { it.contains("Smallest gain") })
             check(labels.none { it == "Assurance" })
         }
+    }
+
+    private fun checkWords() {
+        ui {
+            field("outcome").setText("thickness")
+            field("counted").setText("plates")
+            field("unit").setText("nm")
+            control("decrease").performClick()
+            check(label("gain").text == "Expected decrease (nm)")
+            check(label("size").text == "Plates per group")
+            check(label("spread").text == "SD of thickness (nm)")
+        }
+        waitForPlan()
+        ui {
+            val results = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
+            check(results.any { "plates per group" in it })
+            check(results.any { "True decrease (nm)" in it })
+            view(R.id.example).performClick()
+        }
+        waitForPlan()
     }
 
     private fun await(

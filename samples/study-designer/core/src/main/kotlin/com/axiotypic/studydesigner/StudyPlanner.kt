@@ -36,10 +36,17 @@ class StudyPlan internal constructor(
     val targets = targetRows()
     val details = detailRows()
     val charts = charts()
+    private val change = inputs.words.change
     val page =
         StudyPage(
             assumptions = inputs.assumptions(),
-            notes = inputs.model.notes,
+            notes =
+                inputs.model.notes +
+                    if (inputs.words.decrease) {
+                        listOf("Positive values measure a decrease in ${inputs.words.outcome}.")
+                    } else {
+                        emptyList()
+                    },
             notice = notice,
             chances = chances,
             targets = targets,
@@ -50,10 +57,10 @@ class StudyPlan internal constructor(
             tableTitle = "Chances by size",
             help =
                 listOfNotNull(
-                    "Power is the chance of a significant result if the true gain equals the expected gain.",
+                    "Power is the chance of a significant result if the true $change equals the expected $change.",
                     assurance?.let {
-                        "Assurance is the chance of finding a real gain, " +
-                            "averaged over the plausible gains."
+                        "Assurance is the chance of finding a real $change, " +
+                            "averaged over the plausible ${change}s."
                     },
                 ),
             code = inputs.model.code(inputs),

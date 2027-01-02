@@ -5,9 +5,9 @@ import com.axiotypic.statistics.TTestDesign
 
 /** Only this list determines which studies the planner offers, and in what order. */
 object StudyDesign {
-    val TWO_GROUPS = MeansStudy("twoGroups", "Two equal groups", "People per group", TTestDesign.TWO_SAMPLE)
-    val PAIRED = MeansStudy("paired", "Paired changes", "Pairs", TTestDesign.PAIRED, "SD of changes")
-    val ONE_GROUP = MeansStudy("oneGroup", "One group", "People", TTestDesign.ONE_SAMPLE)
+    val TWO_GROUPS = MeansStudy("twoGroups", "Two equal groups", TTestDesign.TWO_SAMPLE)
+    val PAIRED = MeansStudy("paired", "Paired changes", TTestDesign.PAIRED)
+    val ONE_GROUP = MeansStudy("oneGroup", "One group", TTestDesign.ONE_SAMPLE)
     val REGRESSION = RegressionStudy
 
     fun example() = MeansInputs(fields = TestFields(gain = "5"))
@@ -38,8 +38,10 @@ interface StudyInputs {
 /** The numeric planner and its charts only need the test and its display conventions. */
 internal interface TestModel {
     val kind: StudyKind
-    val unit: String
-    val spreadLabel: String
+    val words: StudyWords
+    val countLabel get() = words.counted
+    val unit get() = countLabel.replaceFirstChar { it.uppercase() }
+    val spreadLabel get() = "SD of ${words.outcome}"
     val gainRange: ClosedFloatingPointRange<Double>
     val minimum: Int
     val notes: List<String>

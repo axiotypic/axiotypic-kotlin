@@ -9,9 +9,7 @@ import com.axiotypic.statistics.TTestDesign
 class MeansStudy internal constructor(
     override val id: String,
     override val title: String,
-    val unit: String,
     internal val test: TTestDesign,
-    val spreadLabel: String = "SD of scores",
 ) : StudyKind {
     override fun create() = MeansInputs(this)
 }
@@ -20,7 +18,7 @@ data class MeansInputs(
     override val kind: MeansStudy = StudyDesign.TWO_GROUPS,
     val fields: TestFields = TestFields(),
 ) : StudyInputs {
-    private val model = MeansModel(kind)
+    private val model = MeansModel(kind, fields.words)
     override val problems = fields.problems(model)
     override val form get() = fields.form(model) { copy(fields = it) }
 
@@ -35,10 +33,21 @@ data class MeansInputs(
 
 private data class MeansModel(
     override val kind: MeansStudy,
+    override val words: StudyWords,
 ) : TestModel {
-    override val unit = kind.unit
-    override val spreadLabel = kind.spreadLabel
     override val gainRange = scoreRange
+    override val countLabel get() =
+        when (kind.test) {
+            TTestDesign.TWO_SAMPLE -> "${words.counted} per group"
+            TTestDesign.PAIRED -> if (words.counted == "people") "pairs" else "pairs of ${words.counted}"
+            TTestDesign.ONE_SAMPLE -> words.counted
+        }
+    override val spreadLabel get() =
+        when {
+            kind.test != TTestDesign.PAIRED -> super.spreadLabel
+            words.outcome == "scores" -> "SD of changes"
+            else -> "SD of changes in ${words.outcome}"
+        }
     override val minimum = 2
     override val notes = emptyList<String>()
 
@@ -100,19 +109,24 @@ private fun PlanInputs.meansCode(design: TTestDesign) =
         appendLine("import com.axiotypic.statistics.*")
         appendLine()
         appendLine("fun main() {")
+        if (words.custom) {
+            val description = words.describe(model.countLabel)
+            appendLine("    println(${description.literal()})")
+        }
         appendLine("    val size = $size")
-        appendLine("    val gain = $gain")
+        val change = words.change
+        appendLine("    val $change = $gain")
         appendLine("    val target = $target")
         appendLine("    val test = PlannedTTest(")
         appendLine("        TTestDesign.$design, $spread,")
         appendLine("        AlternativeHypothesis.$alternative, $level,")
         appendLine("    )")
-        appendLine("    println(test.result(size, gain))")
-        appendLine("    println(test.findSize(target, gain))")
+        appendLine("    println(test.result(size, $change))")
+        appendLine("    println(test.findSize(target, $change))")
         if (gainSd == null) {
             appendLine("    println(test.findEffect(size, target))")
         } else {
-            appendLine("    val effects = NormalEffects(gain, $gainSd)")
+            appendLine("    val effects = NormalEffects($change, $gainSd)")
             appendLine("    println(test.assurance(size, effects))")
             appendLine("    println(test.findSize(target, effects))")
         }

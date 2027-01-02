@@ -92,7 +92,8 @@ class MainActivity : Activity() {
         graphFile = data.getStringExtra(GRAPH_FILE)
         val form = data.getBundleExtra(REGRESSION_PLAN)?.plan() ?: return
         transferred = form
-        val fields = form.fields.copy(gainIsUncertain = draft.shared.test.gainIsUncertain)
+        val previous = draft.shared.test
+        val fields = form.fields.copy(gainIsUncertain = previous.gainIsUncertain, words = previous.words)
         show(draft.open(form.copy(fields = fields)))
         findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
         design.requestFocus()
