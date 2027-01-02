@@ -104,7 +104,7 @@ class PlanTest : Instrumentation() {
             check((view(R.id.design) as Spinner).count == 3)
             val editors = descendants(view(R.id.form)).filter { it is EditText || it is CheckBox }
             val order =
-                listOf("gain", "size", "uncertain", "spread", "gainSd", "twoSided", "level", "target") +
+                listOf("gain", "size", "uncertain", "spread", "gainSd", "twoSided", "useSigma", "level", "target") +
                     listOf("outcome", "unit", "counted", "decrease")
             check(editors.map { it.tag }.toList() == order)
             for (editor in editors.filterIsInstance<EditText>()) {
@@ -113,6 +113,7 @@ class PlanTest : Instrumentation() {
             check(label("size").labelFor == field("size").id)
             check(label("spread").labelFor == field("spread").id)
             check(view(R.id.status).accessibilityLiveRegion == View.ACCESSIBILITY_LIVE_REGION_POLITE)
+            check(field("spread").text.isEmpty() && field("gainSd").text.isEmpty())
             field("spread").setText("0")
             check(field("gain").text.isEmpty() && field("gain").error == null)
             val message = (view(R.id.status) as TextView).text
@@ -136,6 +137,7 @@ class PlanTest : Instrumentation() {
             }
         check("| 64 | 80.1% | 66.7% |" in checkNotNull(report.text).toString())
         check("<td>66.7%</td>" in checkNotNull(report.htmlText))
+        checkScale()
         checkWords()
         val size = ui { field("size") }
         ui {
@@ -161,6 +163,41 @@ class PlanTest : Instrumentation() {
             check(labels.any { it.contains("Smallest gain") })
             check(labels.none { it == "Assurance" })
         }
+    }
+
+    private fun checkScale() {
+        ui {
+            control("uncertain").performClick()
+            control("twoSided").performClick()
+            field("level").setText("5e-2")
+            field("size").setText("99")
+            field("gain").setText("2e-10")
+            field("spread").setText("5e-10")
+        }
+        waitForPlan()
+        ui {
+            check(descendants(view(R.id.summary)).filterIsInstance<TextView>().any { it.text == "80.0%" })
+            checkCharts(3)
+            (view(R.id.design) as Spinner).setSelection(2)
+        }
+        await("The one-group form did not appear.") { label("size").text == "People" }
+        ui {
+            control("twoSided").performClick()
+            control("useSigma").performClick()
+            field("sigma").setText("5")
+            field("size").setText("100")
+            field("gain").setText("0.6")
+            field("spread").setText("1")
+        }
+        waitForPlan()
+        ui {
+            val labels = descendants(view(R.id.summary)).filterIsInstance<TextView>().map { it.text.toString() }
+            check("73.3%" in labels && "108" in labels)
+            control("useSigma").performClick()
+            check(field("level").text.toString() == "5e-2")
+            view(R.id.example).performClick()
+        }
+        waitForPlan()
     }
 
     private fun checkWords() {
@@ -267,7 +304,12 @@ class PlanTest : Instrumentation() {
     private fun checkGraph() {
         val planner = activity
         val monitor = addMonitor(GraphActivity::class.java.name, null, false)
-        ui { view(R.id.graph).performClick() }
+        ui {
+            // The planner rejects language suffixes. Opening the graph must not interpret 1f as an SD of 1.
+            field("spread").setText("1f")
+            check(field("spread").error != null)
+            view(R.id.graph).performClick()
+        }
         val graph = waitForMonitorWithTimeout(monitor, 15_000) as GraphActivity
         removeMonitor(monitor)
         activity = graph
@@ -387,6 +429,7 @@ class PlanTest : Instrumentation() {
         await("The planner did not receive the graph.") { field("size").text.toString() == "150" }
         waitForPlan()
         ui {
+            check(field("spread").text.toString() == "10") { "An invalid SD must use the graph default." }
             check(field("gain").text.toString() == "2" && field("gainSd").text.toString() == "1")
             check(field("level").text.toString() == "0.025" && !(control("twoSided") as CheckBox).isChecked)
             val notes = descendants(view(R.id.form)).filterIsInstance<TextView>()

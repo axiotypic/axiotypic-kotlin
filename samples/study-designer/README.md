@@ -42,6 +42,23 @@ For a decrease of 5 nm, enter 5. The charts and code measure change in the chose
 positive value means a decrease in this example. Changing the unit label does not convert the numbers.
 A regression uses the direction of the effect in the graph.
 
+## Plan on another scale
+
+A new study leaves both SD fields empty. **Use example** fills them with 10 and 3.
+Enter measurements and significance levels as decimals or in scientific notation, such as `2e-10`.
+The gain and its SD each have to lie between 10⁻¹⁴ and 10⁸ times the outcome SD.
+The planner also checks that it can represent the chart values as finite numbers.
+
+For two groups, turn off uncertainty and choose a two-sided test at 0.05. With a gain of `2e-10`,
+an SD of `5e-10` and 99 per group, the page shows 80.0% power. The unrounded value is just under
+80%, so the first size to reach 80% is 100. Changing the gain and SD to 2 and 5 gives the same results.
+
+Choose **Enter significance in sigma** to specify the cutoff on a standard normal curve. A one-sided
+test uses the probability above that cutoff. A two-sided test doubles it. The planner accepts at least
+10⁻¹² per tail and a total level below 0.5. It keeps the probability and sigma entries separately.
+For one group of 100 with a fixed gain of 0.6 and an SD of 1, five sigma on one side gives 73.3% power.
+An 80% target needs 108. Entering the rounded probability `2.9e-7` instead would give 107.
+
 **Study counts** opens the repeated-studies example. Move the slider to change how many of 200 independent
 studies found a gain. At 160 successes the estimated rate is 80%. Its 95% Wilson interval runs from 73.9% to 85%.
 The counts are hypothetical. The app does not run a simulation.
@@ -67,7 +84,7 @@ Try these edits on the tutoring example.
 **Regression from graph** appears in the design list after the first transfer. Choose another design and
 return to the regression to use the same cause, outcome and adjustments with the latest shared values.
 The planner keeps the choice of a fixed or uncertain gain and the score SD from the planning page.
-It uses 10 if the SD is missing or invalid, or if the gain would fall outside 0.000000001 to 100,000 points.
+It uses 10 if the SD is missing, invalid or too extreme to represent the plan.
 The gain is positive even for a decrease. The regression description names the direction, the cause,
 the outcome and any adjustments.
 A transfer needs a valid choice, a positive spread and an absolute effect above 0.000000001 SD.

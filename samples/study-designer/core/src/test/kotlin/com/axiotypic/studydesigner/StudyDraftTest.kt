@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 // StudyDraftTests and AddedKindTests in the .NET sample.
 class StudyDraftTest {
-    private val draft = StudyDraft(StudyDesign.entries + PrecisionStudy)
+    private val draft = StudyDraft(StudyDesign.entries + PrecisionStudy).open(StudyDesign.example())
 
     @Test
     fun `only a graph can supply regression inputs and changing designs keeps the graph`() {

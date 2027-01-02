@@ -27,18 +27,30 @@ internal fun rounded(
         BigDecimal
             .valueOf(value)
             .round(MathContext(digits, RoundingMode.HALF_UP))
-            .stripTrailingZeros()
-            .toPlainString()
+            .display()
     } else {
         "Unbounded"
     }
 
-/** Keep all digits when filling numeric fields. Their keyboards cannot enter an exponent. */
+private fun BigDecimal.display(): String {
+    val value = stripTrailingZeros()
+    val exponent = value.precision() - value.scale() - 1
+    if (exponent in -4..6) return value.toPlainString()
+    val power = exponent.toString().map { "⁰¹²³⁴⁵⁶⁷⁸⁹⁻"["0123456789-".indexOf(it)] }.joinToString("")
+    return "${value.movePointLeft(exponent).toPlainString()} × 10$power"
+}
+
+internal fun measurement(value: Double) = BigDecimal.valueOf(value).display()
+
+/** Keep editable fields and generated programs free of display formatting. */
 fun entered(value: Double): String = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
 
 private fun count(value: Int) = String.format(Locale.US, "%,d", value)
 
 internal val PlanInputs.countLabel get() = "${count(size)} ${model.countLabel}"
+internal val PlanInputs.levelLabel get() =
+    if (sigma == null) measurement(level) else "${entered(sigma)} sigma (${rounded(level, 8)})"
+
 internal val PlanInputs.targetLabel get() = entered(targetPercent) + "%"
 
 internal fun percent(value: Double): String =
@@ -182,16 +194,16 @@ internal fun PlanInputs.assumptions() =
     listOf(
         "Design" to model.kind.title,
         model.unit to count(size),
-        words.amount("Expected ${words.change}") to entered(gain),
-        model.spreadLabel to entered(spread),
-        "SD of plausible ${words.change}s" to (gainSd?.let(::entered) ?: "Fixed ${words.change}"),
+        words.amount("Expected ${words.change}") to measurement(gain),
+        model.spreadLabel to measurement(spread),
+        "SD of plausible ${words.change}s" to (gainSd?.let(::measurement) ?: "Fixed ${words.change}"),
         "Claim" to
             if (twoSided) {
                 "${words.heading} or ${words.opposite} (two-sided)"
             } else {
                 "${words.heading} only (one-sided)"
             },
-        "Significance level" to entered(level),
+        "Significance level" to levelLabel,
         "Target" to targetLabel,
     )
 

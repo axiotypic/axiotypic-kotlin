@@ -16,7 +16,7 @@ data class FormRow(
     val fields: List<FormField>,
 ) : FormItem
 
-enum class FieldType { NUMBER, WHOLE, SWITCH, CHOICE, LIST, TEXT }
+enum class FieldType { NUMBER, WHOLE, SWITCH, CHOICE, LIST, TEXT, SCIENTIFIC }
 
 data class FormField(
     val key: String,
@@ -79,7 +79,12 @@ internal fun TestFields.form(
             add(
                 FormRow(
                     listOf(
-                        FormField(Field.GAIN, words.amount("Expected $change"), promptWhenEmpty = true),
+                        FormField(
+                            Field.GAIN,
+                            words.amount("Expected $change"),
+                            FieldType.SCIENTIFIC,
+                            promptWhenEmpty = true,
+                        ),
                         FormField(Field.SIZE, model.unit, FieldType.WHOLE),
                     ),
                 ),
@@ -88,8 +93,18 @@ internal fun TestFields.form(
             add(
                 FormRow(
                     listOf(
-                        FormField(Field.SPREAD, words.amount(model.spreadLabel)),
-                        FormField(Field.GAIN_SD, words.amount("SD of ${change}s")),
+                        FormField(
+                            Field.SPREAD,
+                            words.amount(model.spreadLabel),
+                            FieldType.SCIENTIFIC,
+                            promptWhenEmpty = true,
+                        ),
+                        FormField(
+                            Field.GAIN_SD,
+                            words.amount("SD of ${change}s"),
+                            FieldType.SCIENTIFIC,
+                            promptWhenEmpty = true,
+                        ),
                     ),
                 ),
             )
@@ -100,7 +115,21 @@ internal fun TestFields.form(
                 ),
             )
             add(FormField(TWO_SIDED, "Test for a $change or $opposite (two-sided)", FieldType.SWITCH))
-            add(FormRow(listOf(FormField(Field.LEVEL, "Significance level"), FormField(Field.TARGET, "Target (%)"))))
+            add(FormField(Field.USE_SIGMA, "Enter significance in sigma", FieldType.SWITCH))
+            val significance =
+                if (useSigma) {
+                    FormField(Field.SIGMA, "Sigma")
+                } else {
+                    FormField(Field.LEVEL, "Significance level", FieldType.SCIENTIFIC)
+                }
+            add(FormRow(listOf(significance, FormField(Field.TARGET, "Target (%)"))))
+            if (useSigma) {
+                add(
+                    FormNote(
+                        "Sigma measures distance from zero on a standard normal curve. Two sides count both tails.",
+                    ),
+                )
+            }
         }
     val names =
         buildList {
@@ -124,6 +153,8 @@ internal fun TestFields.form(
             Field.GAIN_SD to gainSd.orEmpty(),
             TWO_SIDED to twoSided.toString(),
             Field.LEVEL to level,
+            Field.USE_SIGMA to useSigma.toString(),
+            Field.SIGMA to sigma,
             Field.TARGET to target,
             Field.OUTCOME to words.outcome,
             Field.UNIT to words.unit,
@@ -141,6 +172,8 @@ internal fun TestFields.form(
                 Field.GAIN_SD -> copy(gainSd = text)
                 TWO_SIDED -> copy(twoSided = text.toBooleanStrict())
                 Field.LEVEL -> copy(level = text)
+                Field.USE_SIGMA -> copy(useSigma = text.toBooleanStrict())
+                Field.SIGMA -> copy(sigma = text)
                 Field.TARGET -> copy(target = text)
                 Field.OUTCOME -> copy(words = words.copy(outcome = text))
                 Field.UNIT -> copy(words = words.copy(unit = text))

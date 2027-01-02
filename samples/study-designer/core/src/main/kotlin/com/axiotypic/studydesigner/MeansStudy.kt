@@ -35,7 +35,6 @@ private data class MeansModel(
     override val kind: MeansStudy,
     override val words: StudyWords,
 ) : TestModel {
-    override val gainRange = scoreRange
     override val countLabel get() =
         when (kind.test) {
             TTestDesign.TWO_SAMPLE -> "${words.counted} per group"
@@ -117,6 +116,7 @@ private fun PlanInputs.meansCode(design: TTestDesign) =
         val change = words.change
         appendLine("    val $change = $gain")
         appendLine("    val target = $target")
+        if (sigma != null) appendLine("    // $sigma sigma, ${if (twoSided) "two tails" else "one tail"}.")
         appendLine("    val test = PlannedTTest(")
         appendLine("        TTestDesign.$design, $spread,")
         appendLine("        AlternativeHypothesis.$alternative, $level,")

@@ -84,7 +84,7 @@ class CausalAnalystTest {
     }
 
     @Test
-    fun `graph transfer falls back to ten points when a gain would exceed the planner range`() {
+    fun `graph transfer keeps a large scale and falls back only for unusable spreads`() {
         val editor = GraphEditor(study("Z [adjusted] Z -> T Z -> Y T -> Y"))
         editor.setEffect(2, 0, 0.8)
         editor.setEffect(2, 1, -1.2)
@@ -92,8 +92,13 @@ class CausalAnalystTest {
         val analysis = analyst.analyze(editor.inputs)
         assertEquals(1.5, analysis.effect)
         val plan = assertNotNull(analysis.toPlan(100_000.0)?.inputs())
-        assertEquals(10.0, plan.spread)
-        assertEquals(15.0, plan.gain)
+        assertEquals(100_000.0, plan.spread)
+        assertEquals(150_000.0, plan.gain)
+        for (invalid in listOf(0.0, -1.0, Double.POSITIVE_INFINITY, Double.NaN)) {
+            val fallback = assertNotNull(analysis.toPlan(invalid)?.inputs())
+            assertEquals(10.0, fallback.spread)
+            assertEquals(15.0, fallback.gain)
+        }
     }
 
     @Test

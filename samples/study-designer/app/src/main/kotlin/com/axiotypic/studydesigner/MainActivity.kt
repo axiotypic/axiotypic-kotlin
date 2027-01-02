@@ -52,14 +52,10 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.example).setOnClickListener { show(draft.open(StudyDesign.example())) }
         findViewById<Button>(R.id.graph).setOnClickListener {
-            val sd =
-                draft.shared.test.spread
-                    .replace(',', '.')
-                    .toDoubleOrNull()
             val request =
                 Intent(this, GraphActivity::class.java)
                     .putExtra(GRAPH_FILE, graphFile)
-                    .putExtra(SCORE_SD, sd ?: Double.NaN)
+                    .putExtra(SCORE_SD, draft.shared.test.outcomeSd)
             startActivityForResult(request, OPEN_GRAPH)
         }
         findViewById<Button>(R.id.counts).setOnClickListener {

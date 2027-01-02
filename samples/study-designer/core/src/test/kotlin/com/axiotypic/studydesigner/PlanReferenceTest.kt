@@ -38,19 +38,29 @@ class PlanReferenceTest {
 
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 
-    private fun JsonObject.plan(words: StudyWords = StudyWords()): StudyPlan {
+    private fun JsonObject.plan(
+        words: StudyWords = StudyWords(),
+        exponent: Int = 0,
+    ): StudyPlan {
         val inputs = getValue("inputs").jsonObject
         val kind = StudyDesign.entries.single { it.id == inputs.text("design") }
         val sd = inputs.getValue("gainStandardDeviation")
+
+        fun amount(name: String) =
+            inputs
+                .text(name)
+                .toBigDecimal()
+                .scaleByPowerOfTen(exponent)
+                .toString()
         var draft = StudyDraft().choose(kind)
         draft = draft.edit(Field.OUTCOME, words.outcome)
         draft = draft.edit(Field.UNIT, words.unit)
         draft = draft.edit(Field.COUNTED, words.counted)
         draft = draft.edit(Field.DECREASE, words.decrease.toString())
-        draft = draft.edit(Field.GAIN, inputs.text("gain"))
-        draft = draft.edit(Field.SPREAD, inputs.text("standardDeviation"))
+        draft = draft.edit(Field.GAIN, amount("gain"))
+        draft = draft.edit(Field.SPREAD, amount("standardDeviation"))
         draft = draft.edit(UNCERTAIN, (sd != JsonNull).toString())
-        if (sd != JsonNull) draft = draft.edit(Field.GAIN_SD, sd.jsonPrimitive.content)
+        if (sd != JsonNull) draft = draft.edit(Field.GAIN_SD, amount("gainStandardDeviation"))
         draft = draft.edit(Field.SIZE, inputs.text("size"))
         draft = draft.edit(Field.LEVEL, inputs.text("level"))
         draft = draft.edit(Field.TARGET, inputs.text("targetPercent"))
@@ -148,6 +158,20 @@ class PlanReferenceTest {
         }
 
     @TestFactory
+    fun rescaledPlans() =
+        cases.map { case ->
+            dynamicTest(case.text("name")) {
+                val original = case.plan()
+                val scaled = case.plan(exponent = -10)
+                assertEquals(original.result.power, scaled.result.power, 1e-12)
+                assertEquals(original.sizes.power.size, scaled.sizes.power.size)
+                assertEquals(original.sizes.assurance?.size, scaled.sizes.assurance?.size)
+                assertEquals(original.smallestGain, scaled.smallestGain * 1e10, 1e-9)
+                original.assurance?.let { assertEquals(it, assertNotNull(scaled.assurance), 1e-12) }
+            }
+        }
+
+    @TestFactory
     fun decreases() =
         cases.map { case ->
             dynamicTest(case.text("name")) {
@@ -172,7 +196,23 @@ class PlanReferenceTest {
     fun `the code shown for each plan compiles and prints its results`(
         @TempDir folder: File,
     ) {
-        val plans = cases.map { it.plan() }
+        val planner = StudyPlanner()
+        val small =
+            TestFields(
+                gain = "2e-10",
+                spread = "5e-10",
+                gainSd = null,
+                size = "99",
+                level = "0.05",
+                twoSided = true,
+            )
+        val strict = TestFields(gain = "0.6", spread = "1", gainSd = null, size = "100", useSigma = true, sigma = "5")
+        val plans =
+            cases.map { it.plan() } +
+                listOf(
+                    planner.plan(assertNotNull(MeansInputs(fields = small).inputs())),
+                    planner.plan(assertNotNull(MeansInputs(StudyDesign.ONE_GROUP, strict).inputs())),
+                )
         val editor = GraphEditor(tutoringStudy())
         editor.rename(3, "A \"quote\" \\ \${gain} | <x> & µ")
         val graph = GraphPage(CausalAnalyst().analyze(editor.inputs))
@@ -190,7 +230,7 @@ class PlanReferenceTest {
         val lowered =
             form.copy(
                 regression = form.regression.copy(lowersOutcome = true),
-                fields = form.fields.copy(words = named.inputs.words),
+                fields = form.fields.copy(words = named.inputs.words, useSigma = true, sigma = "5"),
             )
         val lowerPlan = StudyPlanner().calculate(lowered)
         val samples =
@@ -257,7 +297,7 @@ class PlanReferenceTest {
                         plan.assurance ?: plan.smallestGain,
                         input.gainSd?.let { test.findSize(input.target, NormalEffects(input.gain, it)) },
                     ).map { it.toString() }
-                assertEquals(expected, run(i).lines(), cases[i].text("name"))
+                assertEquals(expected, run(i).lines(), cases.getOrNull(i)?.text("name") ?: input.toString())
             }
         }
     }

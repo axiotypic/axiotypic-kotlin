@@ -188,7 +188,19 @@ class GraphPlanTest {
         for (effect in listOf(1e-9, -1e-9, 0.0, null)) assertNull(study.copy(effect = effect).toPlan(10.0))
         assertNull(study.copy(current = study.current.copy(spread = 0.0)).toPlan(10.0))
         val tiny = assertNotNull(study.copy(effect = 1.1e-9).toPlan(0.001))
-        assertEquals("10", tiny.fields.spread)
+        assertEquals("0.001", tiny.fields.spread)
+        assertEquals(1.1e-12, tiny.fields.gain.toDouble())
+        val scaled = assertNotNull(study.toPlan(5e-10))
+        assertEquals(1e-10, scaled.fields.gain.toDouble())
+        assertEquals(5e-11, scaled.fields.gainSd?.toDouble())
+        assertEquals(
+            "85.12%",
+            StudyPlanner()
+                .calculate(scaled)
+                .chances
+                .first()
+                .second,
+        )
         assertNotNull(tiny.inputs())
         assertNull(tiny.copy(fields = tiny.fields.copy(size = "5")).inputs())
     }

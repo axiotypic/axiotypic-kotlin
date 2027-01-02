@@ -50,7 +50,22 @@ fun PlanForm(
     twoSided: Boolean = false,
     regression: RegressionDesign,
     words: StudyWords = StudyWords(),
-) = design.open(regression, TestFields(gain, spread, gainSd, size, level, target, twoSided, words = words))
+    sigma: String? = null,
+) = design.open(
+    regression,
+    TestFields(
+        gain,
+        spread,
+        gainSd,
+        size,
+        level,
+        target,
+        twoSided,
+        words = words,
+        useSigma = sigma != null,
+        sigma = sigma.orEmpty(),
+    ),
+)
 
 private data class RegressionModel(
     val regression: RegressionDesign,
@@ -58,7 +73,7 @@ private data class RegressionModel(
 ) : TestModel {
     override val kind = RegressionStudy
     override val minimum = regression.adjusted.size + 4
-    override val gainRange = regressionGainRange
+    override val spreadRatio = regression.spread
     override val notes =
         listOf(
             regression.description,
@@ -184,6 +199,7 @@ private fun PlanInputs.regressionCode(model: RegressionDesign): String =
             val names = listOf(words.outcome, words.unit, words.counted).joinToString { it.literal() }
             appendLine("        StudyWords($names, decrease = ${words.decrease}),")
         }
+        if (sigma != null) appendLine("        sigma = \"$sigma\",")
         appendLine("    )")
         appendLine("    val plan = StudyPlanner().plan(checkNotNull(form.inputs()))")
         appendLine("    println(plan.report.markdown)")
