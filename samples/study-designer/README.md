@@ -59,6 +59,12 @@ The gain is positive even for a decrease. The regression description names the d
 the outcome and any adjustments.
 A transfer needs a valid choice, a positive spread and an absolute effect above 0.000000001 SD.
 
+For a small study at a low significance level, the chance of finding a gain can change sharply as
+the spread of the cause varies. Kotlin checks the average again at closer intervals in that range.
+The .NET sample uses 48 fixed angles and can overstate power. With no adjustments, a spread of 1,
+a gain of 1,000 and a one-sided level of 0.000001, four people give 91.06% power. The .NET sample
+reports 92.08%. A 92% target needs five people.
+
 Tap a variable or arrow to edit it. Drag a variable to move it. The **Variables** and **Arrows** lists offer
 the same edits with a keyboard or TalkBack. **Move** takes percentages from the left and top. Edit the question
 above the graph to choose the cause and outcome. Use **File** to open a Study Designer JSON file or DAGitty

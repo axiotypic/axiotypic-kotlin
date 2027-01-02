@@ -91,7 +91,9 @@ public class NoncentralStudentT(
         val right = if (x < 0) !upper else upper
         if (x.isInfinite()) return if (right) 0.0 else 1.0
         if (x == 0.0) return normal.survivalProbability(if (upper) -noncentrality else noncentrality)
-        if (central != null && abs(x) <= 37) {
+        // Small studies can put the cutoff far beyond 37. Even at 100,000 the t tail
+        // with 64 degrees of freedom exceeds 1e-265, and fewer degrees give heavier tails.
+        if (central != null && (abs(x) <= 37 || (degreesOfFreedom <= 64 && abs(x) <= 100_000))) {
             return if (upper) central.survivalProbability(x) else central.cumulativeProbability(x)
         }
         return tail(abs(x), shift(x), right) / WHOLE
