@@ -7,6 +7,36 @@ import kotlin.test.assertTrue
 /** Study Designer import and question cases from axiotypic-dotnet #2560. */
 class DagittyQuestionTest {
     @Test
+    fun `unmeasured causes do not direct the user to a different question`() {
+        val (study, note) =
+            GraphFile.read("dag { X [exposure,latent] W [exposure,latent] Y [outcome] Z -> Y X -> Y W -> Y }")
+        assertEquals(listOf("cause"), study.problems)
+        assertEquals(listOf("Z"), study.causeChoices.map { it.name })
+        assertTrue("causes X and W. You cannot choose any of them because they are unmeasured." in note!!)
+        assertTrue("Choose" !in note)
+    }
+
+    @Test
+    fun `unmeasured outcomes are explained even when no other variable is available`() {
+        val (study, note) = GraphFile.read("dag { T [e] X [outcome,latent] W [outcome,latent] T -> X T -> W }")
+        assertEquals(listOf("outcome"), study.problems)
+        assertTrue(study.outcomeChoices.isEmpty())
+        assertTrue("outcomes X and W. You cannot choose any of them because they are unmeasured." in note!!)
+        assertTrue("Choose" !in note)
+    }
+
+    @Test
+    fun `the prompt offers only measured choices from the file and leaves the decision open`() {
+        val (study, note) =
+            GraphFile.read("dag { X [exposure,latent] W [e] Y [o] V [o] H [outcome,latent] Z -> Y W -> V }")
+        assertEquals(listOf("cause", "outcome"), study.problems)
+        assertTrue("X is unmeasured. Only W is available from this list." in note!!)
+        assertTrue("H is unmeasured. Choose Y or V as the outcome." in note)
+        assertTrue("Choose one of them" !in note)
+        assertTrue("Z" !in note)
+    }
+
+    @Test
     fun `several alternatives leave the question open even after saving`() {
         val (study, note) =
             GraphFile.read(
@@ -21,7 +51,7 @@ class DagittyQuestionTest {
         val both = GraphFile.read("dag { X [exposure] W [exposure] Y [outcome] Z [outcome] X -> Y W -> Z }")
         assertEquals(listOf("cause", "outcome"), both.inputs.problems)
         assertTrue("causes X and W" in both.note!!)
-        assertTrue("It does not give their joint effect. The file has the outcomes Y and Z." in both.note)
+        assertTrue("The page does not estimate their joint effect. The file has the outcomes Y and Z." in both.note)
     }
 
     @Test
