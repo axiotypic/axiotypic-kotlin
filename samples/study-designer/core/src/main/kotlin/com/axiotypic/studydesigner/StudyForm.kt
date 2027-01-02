@@ -28,6 +28,12 @@ data class FormField(
     init {
         require(type != FieldType.CHOICE || choices.isNotEmpty())
     }
+
+    /** The page still asks for an initially empty value, even when a different field has an error. */
+    fun inlineProblem(
+        value: String,
+        problems: Map<String, String>,
+    ): String? = problems[key].takeUnless { promptWhenEmpty && value.isEmpty() }
 }
 
 /** The module names each cell. A screen reader can announce its row and column together. */

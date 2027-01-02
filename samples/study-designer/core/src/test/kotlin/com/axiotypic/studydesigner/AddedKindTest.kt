@@ -5,6 +5,7 @@ import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // The extra study in the .NET module tests. It has no t test, gain, target or chart.
@@ -23,7 +24,11 @@ internal data class PrecisionInputs(
     private val measures = listOf("Reading", "Spelling")
     override val problems =
         buildMap {
-            if (people.toIntOrNull() !in 2..1000) put("people", "Enter a whole number from 2 to 1,000.")
+            if (people.isEmpty()) {
+                put("people", "Enter the number of people.")
+            } else if (people.toIntOrNull() !in 2..1000) {
+                put("people", "Enter a whole number from 2 to 1,000.")
+            }
             for ((name, text) in measures.zip(spreads)) {
                 val sd = text.toDoubleOrNull()
                 if (sd == null || !sd.isFinite() || sd <= 0) put(name, "Enter two numbers above 0.")
@@ -77,6 +82,27 @@ internal data class PrecisionInputs(
 }
 
 class AddedKindTest {
+    @Test
+    fun `an empty people field still has a prompt when the reading spread is zero`() {
+        val inputs = PrecisionStudy.create().form.edit("Reading", "0")
+        val form = inputs.form
+        val items = form.sections.single().items
+        val people = items.first() as FormField
+        val reading =
+            (items.last() as FormTable)
+                .rows
+                .first()
+                .second
+                .single()
+
+        fun inline(field: FormField) = field.inlineProblem(form.values.getValue(field.key), inputs.problems)
+        assertEquals("Enter the number of people.", inputs.problems[people.key])
+        assertNull(inline(people))
+        assertEquals("Enter two numbers above 0.", inline(reading))
+        val invalid = form.edit("people", "1.5")
+        assertEquals("Enter a whole number from 2 to 1,000.", people.inlineProblem("1.5", invalid.problems))
+    }
+
     @Test
     fun `a new kind supplies its own inputs results and report`() {
         val extra: StudyKind = PrecisionStudy

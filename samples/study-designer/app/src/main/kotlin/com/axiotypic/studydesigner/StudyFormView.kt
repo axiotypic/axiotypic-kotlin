@@ -20,6 +20,11 @@ class StudyFormView(
     private val column: LinearLayout,
     private val edited: (String, String) -> Unit,
 ) {
+    // Modules may use any string as a field key, including one that looks like a label.
+    private data class LabelTag(
+        val key: String,
+    )
+
     private val inflater = LayoutInflater.from(column.context)
     private var layout: List<FormSection> = emptyList()
     private val bindings = mutableListOf<(StudyForm, Map<String, String>) -> Unit>()
@@ -49,7 +54,7 @@ class StudyFormView(
         layout = sections
         for (row in sections.flatMap { it.items }.filterIsInstance<FormRow>()) {
             for (field in row.fields) {
-                val key = if (field.type == FieldType.SWITCH) field.key else "label:" + field.key
+                val key: Any = if (field.type == FieldType.SWITCH) field.key else LabelTag(field.key)
                 column.findViewWithTag<TextView>(key).text = field.label
             }
         }
@@ -162,7 +167,7 @@ class StudyFormView(
                 (wrapper.getChildAt(0) as TextView).apply {
                     text = field.label
                     labelFor = control.id
-                    tag = "label:" + field.key
+                    tag = LabelTag(field.key)
                 }
                 control
             }
@@ -172,7 +177,7 @@ class StudyFormView(
             val value = form.values.getValue(field.key)
             group.visibility = if (field.key in form.hidden) View.GONE else View.VISIBLE
             setValue(value)
-            val error = problems[field.key].takeUnless { field.promptWhenEmpty && value.isEmpty() }
+            val error = field.inlineProblem(value, problems)
             if (input is TextView && input.error?.toString() != error) input.error = error
         }
     }

@@ -68,6 +68,8 @@ class PlanTest : Instrumentation() {
 
     private fun field(key: String) = control(key) as EditText
 
+    private fun label(key: String) = (control(key).parent as LinearLayout).getChildAt(0) as TextView
+
     private fun waitForPlan() {
         val deadline = SystemClock.elapsedRealtime() + 60_000
         while (!ui { view(R.id.output).isShown && view(R.id.plots).height > 0 }) {
@@ -103,11 +105,17 @@ class PlanTest : Instrumentation() {
             val order = listOf("gain", "size", "uncertain", "spread", "gainSd", "twoSided", "level", "target")
             check(editors.map { it.tag }.toList() == order)
             for (editor in editors.filterIsInstance<EditText>()) {
-                check(control("label:" + editor.tag).labelFor == editor.id)
+                check(label(editor.tag as String).labelFor == editor.id)
             }
-            check(control("label:size").labelFor == field("size").id)
-            check(control("label:spread").labelFor == field("spread").id)
+            check(label("size").labelFor == field("size").id)
+            check(label("spread").labelFor == field("spread").id)
             check(view(R.id.status).accessibilityLiveRegion == View.ACCESSIBILITY_LIVE_REGION_POLITE)
+            field("spread").setText("0")
+            check(field("gain").text.isEmpty() && field("gain").error == null)
+            val message = (view(R.id.status) as TextView).text
+            check("Enter the gain you expect in points." in message)
+            check(checkNotNull(field("spread").error).toString() in message)
+            check(!view(R.id.output).isShown)
         }
         tap(R.id.example)
         waitForPlan()
@@ -142,7 +150,7 @@ class PlanTest : Instrumentation() {
         ui {
             check(field("size") === size)
             check(field("size").text.toString() == "40") { "Typed 40, got ${field("size").text}." }
-            check((control("label:size") as TextView).text == "Pairs")
+            check(label("size").text == "Pairs")
             check(!control("gainSd").isShown)
             checkCharts(3)
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
@@ -315,7 +323,7 @@ class PlanTest : Instrumentation() {
             spinner.setSelection(2)
         }
         await("The one-group study did not open.") {
-            (control("label:size") as TextView).text == "People" &&
+            label("size").text == "People" &&
                 descendants(view(R.id.form)).filterIsInstance<TextView>().none { "Prior grade" in it.text }
         }
         ui {
@@ -368,8 +376,8 @@ class PlanTest : Instrumentation() {
                         StudyForm(listOf(FormSection("Example", items)), fields) { _, _ -> error("Unused") }
                 }
             renderer.show(extra)
-            check((control("label:reading") as TextView).text == "Reading SD")
-            check(control("label:reading").labelFor == field("reading").id)
+            check(label("reading").text == "Reading SD")
+            check(label("reading").labelFor == field("reading").id)
             field("sizes").setText("50, 70, 90")
             field("reading").setText("30")
             (control("method") as Spinner).setSelection(1)
@@ -377,7 +385,57 @@ class PlanTest : Instrumentation() {
         await("Choice did not update.") { changes["method"] == "B" }
         ui {
             check(changes["sizes"] == "50, 70, 90" && changes["reading"] == "30")
+            checkModuleFields()
         }
+        await("Could not leave a study with an empty form.") {
+            (view(R.id.design) as Spinner).selectedItemPosition == 0 &&
+                descendants(view(R.id.form)).any { it.tag == "size" }
+        }
+    }
+
+    // The field IDs from the .NET module review, plus one that looks like an Android label.
+    private fun checkModuleFields() {
+        val column = view(R.id.form) as LinearLayout
+        column.removeAllViews()
+        val renderer = StudyFormView(column) { _, _ -> error("Rendering a label must not edit a field.") }
+        val values = mapOf("label:Size" to "17", "Size" to "0", "Size problem" to "2", "kind" to "3")
+
+        fun inputs(
+            sections: List<FormSection>,
+            errors: Map<String, String> = emptyMap(),
+        ) = object : StudyInputs by StudyDesign.example() {
+            override val form = StudyForm(sections, values) { _, _ -> error("Unused") }
+            override val problems = errors
+        }
+
+        fun sections(label: String) =
+            listOf(
+                FormSection(
+                    "",
+                    listOf(
+                        FormField("label:Size", "Age"),
+                        FormRow(listOf(FormField("Size", label), FormField("Size problem", "Count"))),
+                        FormField("kind", "Kind"),
+                    ),
+                ),
+            )
+
+        renderer.show(inputs(sections("People")))
+        val controls = values.keys.associateWith(::field)
+        val sizeLabel = label("Size")
+        renderer.show(inputs(sections("Pairs"), mapOf("Size" to "Too few pairs.")))
+        check(sizeLabel.text == "Pairs")
+        check(field("Size").error.toString() == "Too few pairs.")
+        for ((key, editor) in controls) {
+            check(editor === field(key))
+            check(editor.text.toString() == values.getValue(key))
+        }
+
+        renderer.show(inputs(emptyList()))
+        check(column.childCount == 0)
+        val selector = view(R.id.design) as Spinner
+        check(selector.isShown && selector.isEnabled && selector.selectedItemPosition != 0)
+        selector.setSelection(0)
     }
 
     private fun checkFrontDoor(
