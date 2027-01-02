@@ -162,17 +162,35 @@ class GraphActivity : Activity() {
         status.text = getString(R.string.graph_adjusted, page.adjusted)
         findViewById<LinearLayout>(R.id.graph_summary).apply {
             removeAllViews()
-            if (page.effect != null) {
+            val guide = page.frontDoor
+            if (guide != null) {
+                label("Front-door analysis", 22, mint, true).isAccessibilityHeading = true
+                label(page.notice, 15, Color.WHITE, top = 8)
+                label(guide.result, 17, mint, true, top = 12)
+                guide.rows.forEachIndexed { index, row ->
+                    label("${index + 1}. ${row.instruction}", 16, Color.WHITE, true, top = 12)
+                    val several = guide.rows.size > 2 && index == guide.rows.lastIndex
+                    val term = if (several) "coefficients" else "coefficient"
+                    label("Keep the $term for ${row.keep}", 15, mint, top = 2)
+                }
+                label(guide.method, 15, Color.WHITE, top = 12)
+                label(guide.assumptions, 15, Color.WHITE, top = 8)
+            } else if (page.effect != null) {
                 label("Power ${page.power}", 24, mint, true)
                 label("People for ${page.target} power", 15, Color.WHITE, top = 6)
                 label(page.size, 22, mint, true)
                 label("Total effect ${page.effect} SD\nEstimate ${page.estimate} SD", 16, Color.WHITE, top = 8)
             }
-            label(page.notice, 15, Color.WHITE, top = 8)
-            label("One-sided test at 0.025", 14, mint, top = 8)
+            if (guide == null) {
+                label(page.notice, 15, Color.WHITE, top = 8)
+                label("One-sided test at 0.025", 14, mint, top = 8)
+            }
         }
         findViewById<LinearLayout>(R.id.remedies).apply {
             removeAllViews()
+            if (page.frontDoor != null && page.remedies.isNotEmpty()) {
+                label("Other ways to answer the question", 17, bold = true, top = 14).isAccessibilityHeading = true
+            }
             page.remedies.forEachIndexed { index, title ->
                 addView(
                     Button(context).apply {

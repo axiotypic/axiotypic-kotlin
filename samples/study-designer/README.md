@@ -79,6 +79,36 @@ relationships you can check against data. **Copy report** includes the current c
 in Markdown and HTML. **Show code** on the graph or regression page uses the [sample core](core) and its
 dependencies. The tests compile both programs and compare their output with the reports.
 
+### When no adjustment works
+
+Try opening this DAGitty text from **File**.
+
+```text
+dag {
+  Tutoring [e]
+  Score [o]
+  Prior [latent]
+  Prior -> { Tutoring Score }
+  Tutoring -> Practice -> Score
+}
+```
+
+Prior knowledge affects tutoring and the score. The study cannot measure it. If practice carries
+the whole effect and the graph omits no common cause of practice and either tutoring or the score,
+a **front-door analysis** can still answer the question.
+
+1. Predict practice from tutoring. Keep the coefficient of tutoring.
+2. Predict the score from tutoring and practice. Keep the coefficient of practice.
+3. Multiply the coefficients. With the default arrows the graph predicts 0.2 × 0.2 = 0.04 SD.
+
+With several intermediate variables, add their products. The report gives the regressions and
+the coefficients that the graph predicts in a large study. The calculation uses the full values
+before rounding for display. The planner gives no sample size for this method. **Plan this study**
+stays disabled until a valid adjustment is available and selected.
+
+The page checks the same rule as the [.NET sample](https://github.com/axiotypic/axiotypic-dotnet/pull/2363).
+It can miss other methods, such as a front-door analysis that needs extra controls in both regressions.
+
 ## Test the core
 
 Run this command from the repository root. With JDK 17, the tests need no Android SDK or device.

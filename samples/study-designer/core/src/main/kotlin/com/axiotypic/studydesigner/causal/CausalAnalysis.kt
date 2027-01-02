@@ -61,6 +61,22 @@ data class Remedy(
     val choice: Choice,
 )
 
+/** The two regression coefficients to multiply for one variable that carries the effect. */
+data class FrontDoorStep(
+    val fromCause: Double,
+    val toOutcome: Double,
+)
+
+/** [others] enter the outcome regression alongside the cause and all [carriers]. */
+data class FrontDoor(
+    val carriers: List<Int>,
+    val others: List<Int>,
+    val steps: List<FrontDoorStep>,
+) {
+    /** No coefficients are available when the graph implies impossible variances. */
+    val estimate: Double? = if (steps.isEmpty()) null else steps.sumOf { it.fromCause * it.toOutcome }
+}
+
 /** [effect] sums the directed paths. A missing [effect] leaves the structural checks available. */
 data class CausalAnalysis(
     val inputs: CausalInputs,
@@ -74,7 +90,9 @@ data class CausalAnalysis(
     val remedies: List<Remedy>,
     val predictions: List<Prediction>,
     val hasAllPredictions: Boolean,
+    val frontDoor: FrontDoor?,
 ) {
+    /** Whether adjustment works. A front-door analysis is a separate option. */
     val hasAnswer get() = obstacle == null
     val hasAllChoices get() = choices.size == choiceCount
     val best get() = choices.firstOrNull { it.isValid }
