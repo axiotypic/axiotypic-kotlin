@@ -31,6 +31,11 @@ Clear **Allow for an uncertain gain**. With the gain fixed, the smallest gain de
 **Copy report** puts Markdown and HTML on the clipboard together. The receiving app chooses which to paste.
 **Show code** gives a Kotlin program that uses [axiotypic-statistics](../../axiotypic-statistics/README.md).
 
+When you change the study design, the new design uses the values the two designs share. For example,
+if you switch from two groups to paired changes, the number per group becomes the number of pairs.
+Check that the SD now describes changes. Clearing **Allow for an uncertain gain** hides the SD of gains
+and keeps its value for when you select it again.
+
 **Study counts** opens the repeated-studies example. Move the slider to change how many of 200 independent
 studies found a gain. At 160 successes the estimated rate is 80%. Its 95% Wilson interval runs from 73.9% to 85%.
 The counts are hypothetical. The app does not run a simulation.
@@ -53,6 +58,8 @@ Try these edits on the tutoring example.
    85.12% power at 150 people and require 132 people for 80% power. With an SD of 1 point for plausible gains,
    the planner needs 230 people for 80% assurance.
 
+**Regression from graph** appears in the design list after the first transfer. Choose another design and
+return to the regression to use the same cause, outcome and adjustments with the latest shared values.
 The planner keeps the choice of a fixed or uncertain gain and the score SD from the planning page.
 It uses 10 if the SD is missing or invalid, or if the gain would fall outside 0.000000001 to 100,000 points.
 The gain is positive even for a decrease. The regression description names the direction, the cause,
@@ -108,6 +115,22 @@ stays disabled until a valid adjustment is available and selected.
 
 The page checks the same rule as the [.NET sample](https://github.com/axiotypic/axiotypic-dotnet/pull/2363).
 It can miss other methods, such as a front-door analysis that needs extra controls in both regressions.
+
+## Add a study design
+
+The sample follows the [Study Designer modules in .NET](https://github.com/axiotypic/axiotypic-dotnet/pull/2553).
+The three designs for means use the same calculation with different tests and labels. The graph supplies
+the regression inputs. The test project adds a study of precision without changing the app.
+
+1. Implement `StudyKind` and give the design a unique, stable ID. Its `create` method supplies the initial
+   inputs. Return `null` if another page must provide them first.
+2. Implement `StudyInputs` with the checks, form and calculation. Give each field a stable key. Keep its
+   text in the form even if the number is incomplete or the field is hidden. Each edit returns new inputs.
+   Use `share` and `take` for values that should follow the user between designs.
+3. Return a `StudyPage` with the assumptions, results and Kotlin code. The app displays the page and the core
+   uses it for both report formats. Check the calculation, edits, report and generated program in tests.
+4. Add the design to `StudyDesign.entries` in the order it should appear. The Android form reads the sections,
+   rows, labels and controls from the design.
 
 ## Test the core
 
