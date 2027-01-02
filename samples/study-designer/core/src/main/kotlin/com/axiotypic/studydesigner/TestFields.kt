@@ -1,32 +1,22 @@
 package com.axiotypic.studydesigner
 
 import com.axiotypic.statistics.AlternativeHypothesis
-import com.axiotypic.statistics.TTestDesign
-import com.axiotypic.studydesigner.causal.RegressionDesign
 import com.axiotypic.studydesigner.causal.SMALLEST_EFFECT
 
 internal val scoreRange = 0.001..100_000.0
 internal val regressionGainRange = SMALLEST_EFFECT..scoreRange.endInclusive
 
-enum class StudyDesign(
-    val title: String,
-    val unit: String,
-    internal val test: TTestDesign,
-) {
-    TWO_GROUPS("Two equal groups", "People per group", TTestDesign.TWO_SAMPLE),
-    PAIRED("Paired changes", "Pairs", TTestDesign.PAIRED),
-    ONE_GROUP("One group", "People", TTestDesign.ONE_SAMPLE),
-    REGRESSION("Regression from graph", "People", TTestDesign.ONE_SAMPLE),
-    ;
-
-    val spreadLabel: String get() = if (this == PAIRED) "SD of changes" else "SD of scores"
+object Field {
+    const val GAIN = "gain"
+    const val SPREAD = "spread"
+    const val GAIN_SD = "gainSd"
+    const val SIZE = "size"
+    const val LEVEL = "level"
+    const val TARGET = "target"
 }
 
-enum class Field { GAIN, SPREAD, GAIN_SD, SIZE, LEVEL, TARGET }
-
 /** Keep incomplete edits separate from the numbers that can be used in a calculation. */
-data class PlanForm(
-    val design: StudyDesign = StudyDesign.TWO_GROUPS,
+data class TestFields(
     val gain: String = "",
     val spread: String = "10",
     val gainSd: String? = "3",
@@ -34,18 +24,16 @@ data class PlanForm(
     val level: String = "0.025",
     val target: String = "80",
     val twoSided: Boolean = false,
-    val regression: RegressionDesign? = null,
     val gainIsUncertain: Boolean = gainSd != null,
 ) {
     private fun String.number() = trim().replace(',', '.').toDoubleOrNull() ?: Double.NaN
 
     private val count = size.trim().toIntOrNull()
 
-    val problems: Map<Field, String> =
+    internal fun problems(model: TestModel): Map<String, String> =
         buildMap {
-            val model = regression.takeIf { design == StudyDesign.REGRESSION }
-            val range = if (model == null) scoreRange else regressionGainRange
-            val smallest = model?.let { it.adjusted.size + 4 } ?: 2
+            val range = model.gainRange
+            val smallest = model.minimum
             if (gain.isBlank()) {
                 put(Field.GAIN, "Enter the gain you expect in points.")
             } else if (gain.number() !in range) {
@@ -57,9 +45,7 @@ data class PlanForm(
             if (gainIsUncertain && (gainSd == null || gainSd.number() !in range)) {
                 put(Field.GAIN_SD, "Enter an SD of plausible gains from ${entered(range.start)} to 100,000.")
             }
-            if (design == StudyDesign.REGRESSION && model == null) {
-                put(Field.SIZE, "Choose an analysis on the causal graph page first.")
-            } else if (count == null || count !in smallest..100_000) {
+            if (count == null || count !in smallest..100_000) {
                 put(Field.SIZE, "Enter a whole number from $smallest to 100000 without separators.")
             }
             val alpha = level.number()
@@ -72,10 +58,10 @@ data class PlanForm(
             }
         }
 
-    fun inputs(): PlanInputs? =
-        if (problems.isEmpty()) {
+    internal fun inputs(model: TestModel): PlanInputs? =
+        if (problems(model).isEmpty()) {
             PlanInputs(
-                design,
+                model,
                 gain.number(),
                 spread.number(),
                 gainSd?.takeIf { gainIsUncertain }?.number(),
@@ -83,7 +69,6 @@ data class PlanForm(
                 level.number(),
                 target.number(),
                 twoSided,
-                regression.takeIf { design == StudyDesign.REGRESSION },
             )
         } else {
             null
@@ -92,7 +77,7 @@ data class PlanForm(
 
 @ConsistentCopyVisibility
 data class PlanInputs internal constructor(
-    val design: StudyDesign,
+    internal val model: TestModel,
     val gain: Double,
     val spread: Double,
     val gainSd: Double?,
@@ -100,7 +85,6 @@ data class PlanInputs internal constructor(
     val level: Double,
     val targetPercent: Double,
     val twoSided: Boolean,
-    val regression: RegressionDesign?,
 ) {
     internal val target get() = targetPercent / 100
     internal val alternative get() = if (twoSided) AlternativeHypothesis.TWO_SIDED else AlternativeHypothesis.GREATER
@@ -109,5 +93,5 @@ data class PlanInputs internal constructor(
         sd: Double = spread,
         direction: AlternativeHypothesis = alternative,
         alpha: Double = level,
-    ) = StudyTest(design.test, sd, direction, alpha, regression)
+    ) = model.test(sd, direction, alpha)
 }

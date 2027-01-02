@@ -11,6 +11,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class StudyPlannerTest {
+    private fun TestFields.inputs() = MeansInputs(fields = this).inputs()
+
+    private val TestFields.problems get() = MeansInputs(fields = this).problems
+
     @Test
     fun `four people fall short of 92 percent power at the smallest regression significance level`() {
         val form =
@@ -51,9 +55,9 @@ class StudyPlannerTest {
     @Test
     fun `study size cannot be rounded or read as a decimal`() {
         for (size in listOf("10,000", "2.0000000000000001")) {
-            assertEquals(setOf(Field.SIZE), PlanForm(gain = "5", size = size).problems.keys)
+            assertEquals(setOf(Field.SIZE), TestFields(gain = "5", size = size).problems.keys)
         }
-        assertEquals(10000, PlanForm(gain = "5,5", size = " 10000 ").inputs()?.size)
+        assertEquals(10000, TestFields(gain = "5,5", size = " 10000 ").inputs()?.size)
     }
 
     @Test
@@ -65,7 +69,7 @@ class StudyPlannerTest {
 
     @Test
     fun `rounding the assurance ceiling preserves its relation to the target`() {
-        val inputs = assertNotNull(PlanForm(gain = "0.6", gainSd = "1", target = "72.58").inputs())
+        val inputs = assertNotNull(TestFields(gain = "0.6", gainSd = "1", target = "72.58").inputs())
         val plan = StudyPlanner().plan(inputs)
         assertTrue("No size" in assertNotNull(plan.notice))
         assertTrue("72.575%" in assertNotNull(plan.notice))
@@ -78,19 +82,22 @@ class StudyPlannerTest {
 
     @Test
     fun `incomplete inputs explain what to change and never produce a plan`() {
-        assertEquals(setOf(Field.GAIN), PlanForm().problems.keys)
-        val invalid = PlanForm(gain = "-1", size = "2.5", spread = "NaN", gainSd = "0", level = "0.5", target = "20")
-        assertEquals(Field.entries.toSet(), invalid.problems.keys)
+        assertEquals(setOf(Field.GAIN), TestFields().problems.keys)
+        val invalid = TestFields(gain = "-1", size = "2.5", spread = "NaN", gainSd = "0", level = "0.5", target = "20")
+        assertEquals(
+            setOf(Field.GAIN, Field.GAIN_SD, Field.SPREAD, Field.SIZE, Field.LEVEL, Field.TARGET),
+            invalid.problems.keys,
+        )
         assertNull(invalid.inputs())
-        assertNull(PlanForm(gain = "5", level = "0.05", target = "5").inputs())
-        assertNotNull(PlanForm(gain = "0.001", gainSd = null, size = "100000", target = "99.9").inputs())
-        assertEquals("95.2%", assertNotNull(PlanForm(gain = "5", target = "95.2").inputs()).targetLabel)
+        assertNull(TestFields(gain = "5", level = "0.05", target = "5").inputs())
+        assertNotNull(TestFields(gain = "0.001", gainSd = null, size = "100000", target = "99.9").inputs())
+        assertEquals("95.2%", assertNotNull(TestFields(gain = "5", target = "95.2").inputs()).targetLabel)
     }
 
     @Test
     fun `impossible and over the search limit need different advice`() {
         val planner = StudyPlanner()
-        val ceiling = planner.plan(checkNotNull(PlanForm(gain = "5", target = "98").inputs()))
+        val ceiling = planner.plan(checkNotNull(TestFields(gain = "5", target = "98").inputs()))
         assertTrue("No size" in assertNotNull(ceiling.notice))
         assertTrue("95.2%" in ceiling.report.markdown && "4.8%" in ceiling.report.html)
         val large = planner.plan(ceiling.inputs.copy(gain = 0.05, gainSd = 0.025, targetPercent = 80.0))
@@ -101,7 +108,7 @@ class StudyPlannerTest {
     @Test
     fun `a changed range or spread replaces the curve and the report tracks the selected size`() {
         val planner = StudyPlanner()
-        val plan = planner.plan(checkNotNull(PlanForm(gain = "5", gainSd = null).inputs()))
+        val plan = planner.plan(checkNotNull(TestFields(gain = "5", gainSd = null).inputs()))
         val far = planner.plan(plan.inputs.copy(size = 600))
         val other = planner.plan(far.inputs.copy(spread = 12.0))
         assertNotSame(plan.curve, far.curve)
@@ -115,7 +122,7 @@ class StudyPlannerTest {
     @Test
     fun `two groups distinguish the gain as planned from uncertainty about the gain`() {
         val planner = StudyPlanner()
-        val plan = planner.plan(assertNotNull(PlanForm(gain = "5").inputs()))
+        val plan = planner.plan(assertNotNull(TestFields(gain = "5").inputs()))
         assertEquals("80.1%", percent(plan.result.power))
         assertEquals("66.7%", percent(assertNotNull(plan.assurance)))
         assertEquals(64, plan.sizes.power.size)

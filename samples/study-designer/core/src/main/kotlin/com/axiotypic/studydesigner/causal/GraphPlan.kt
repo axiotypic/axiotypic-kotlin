@@ -1,7 +1,7 @@
 package com.axiotypic.studydesigner.causal
 
-import com.axiotypic.studydesigner.PlanForm
-import com.axiotypic.studydesigner.StudyDesign
+import com.axiotypic.studydesigner.RegressionInputs
+import com.axiotypic.studydesigner.TestFields
 import com.axiotypic.studydesigner.entered
 import com.axiotypic.studydesigner.regressionGainRange
 import com.axiotypic.studydesigner.scoreRange
@@ -29,7 +29,7 @@ data class RegressionDesign(
 fun CausalAnalysis.toPlan(
     scoreSd: Double?,
     gainIsUncertain: Boolean = true,
-): PlanForm? {
+): RegressionInputs? {
     val change = effect ?: return null
     val spread = current.spread ?: return null
     if (!current.isValid || !spread.isFinite() || spread <= 0 || !change.isFinite() || abs(change) <= SMALLEST_EFFECT) {
@@ -44,16 +44,18 @@ fun CausalAnalysis.toPlan(
     }
     val gain = amount(points * abs(change))
     val graph = inputs.graph
-    return PlanForm(
-        design = StudyDesign.REGRESSION,
-        gain = entered(gain),
-        gainIsUncertain = gainIsUncertain,
-        spread = entered(points),
-        gainSd = entered(maxOf(SMALLEST_EFFECT, amount(gain / 2))),
-        size = entered(checkNotNull(inputs.people)),
-        target = entered(checkNotNull(inputs.targetPercent)),
-        level = "0.025",
-        twoSided = false,
+    return RegressionInputs(
+        fields =
+            TestFields(
+                gain = entered(gain),
+                gainIsUncertain = gainIsUncertain,
+                spread = entered(points),
+                gainSd = entered(maxOf(SMALLEST_EFFECT, amount(gain / 2))),
+                size = entered(checkNotNull(inputs.people)),
+                target = entered(checkNotNull(inputs.targetPercent)),
+                level = "0.025",
+                twoSided = false,
+            ),
         regression =
             RegressionDesign(
                 graph[checkNotNull(inputs.cause)].name,

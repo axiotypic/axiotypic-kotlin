@@ -47,19 +47,21 @@ class PlanReferenceTest {
                 else -> error("Unknown design")
             }
         val form =
-            PlanForm(
+            MeansInputs(
                 design,
-                inputs.text("gain"),
-                inputs.text("standardDeviation"),
-                inputs
-                    .getValue("gainStandardDeviation")
-                    .takeUnless { it == JsonNull }
-                    ?.jsonPrimitive
-                    ?.content,
-                inputs.text("size"),
-                inputs.text("level"),
-                inputs.text("targetPercent"),
-                inputs.text("claim") == "gainOrLoss",
+                TestFields(
+                    inputs.text("gain"),
+                    inputs.text("standardDeviation"),
+                    inputs
+                        .getValue("gainStandardDeviation")
+                        .takeUnless { it == JsonNull }
+                        ?.jsonPrimitive
+                        ?.content,
+                    inputs.text("size"),
+                    inputs.text("level"),
+                    inputs.text("targetPercent"),
+                    inputs.text("claim") == "gainOrLoss",
+                ),
             )
         return StudyPlanner().plan(assertNotNull(form.inputs()))
     }
@@ -169,8 +171,10 @@ class PlanReferenceTest {
         val study = GraphFile.read("dag { T [e] Y [o] U [latent] U -> { T Y } T -> M -> Y }")
         val frontDoor = GraphPage(CausalAnalyst().analyze(study.inputs))
         assertTrue("Front-door analysis" in frontDoor.report().markdown)
+        val precision = StudyPlanner().calculate(PrecisionInputs("100"))
         val samples =
             listOf(
+                precision.code to "Reading: 1.96\nSpelling: 3.92",
                 graph.code() to report.markdown,
                 regression.code to regression.report.markdown,
                 frontDoor.code() to frontDoor.report().markdown,
@@ -219,7 +223,8 @@ class PlanReferenceTest {
             samples.forEachIndexed { index, sample -> assertEquals(sample.second.trim(), run(plans.size + index)) }
             plans.forEachIndexed { i, plan ->
                 val input = plan.inputs
-                val test = PlannedTTest(input.design.test, input.spread, input.alternative, input.level)
+                val test =
+                    PlannedTTest((input.model.kind as MeansStudy).test, input.spread, input.alternative, input.level)
                 val expected =
                     listOfNotNull(
                         test.result(input.size, input.gain),

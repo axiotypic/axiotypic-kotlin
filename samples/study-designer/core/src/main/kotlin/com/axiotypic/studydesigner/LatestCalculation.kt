@@ -8,12 +8,7 @@ import java.util.concurrent.Future
  * Call submit, cancel and close on the UI thread. The worker owns the planner and its caches.
  * Check the revision on the UI thread too, since an old answer may already be waiting in its queue.
  */
-class LatestPlan(
-    dispatch: (() -> Unit) -> Unit,
-    calculate: (PlanInputs) -> StudyPlan = StudyPlanner()::plan,
-) : LatestCalculation<PlanInputs, StudyPlan>(dispatch, calculate)
-
-open class LatestCalculation<I, O>(
+class LatestCalculation<I, O>(
     private val dispatch: (() -> Unit) -> Unit,
     private val calculate: (I) -> O,
 ) : AutoCloseable {

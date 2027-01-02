@@ -1,0 +1,66 @@
+package com.axiotypic.studydesigner
+
+import com.axiotypic.statistics.standardNormalQuantile
+import kotlin.math.sqrt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+// The extra study in the .NET module tests. It has no t test, gain, target or chart.
+internal object PrecisionStudy : StudyKind {
+    override val id = "precision"
+    override val title = "How precise a mean is"
+
+    override fun create() = PrecisionInputs()
+}
+
+internal data class PrecisionInputs(
+    val people: String = "",
+    val spreads: List<String> = listOf("10", "20"),
+) : StudyInputs {
+    override val kind = PrecisionStudy
+    private val measures = listOf("Reading", "Spelling")
+    override val problems =
+        buildMap {
+            if (people.toIntOrNull() !in 2..1000) put("people", "Enter a whole number from 2 to 1,000.")
+            if (spreads.size != 2 || spreads.any { !((it.toDoubleOrNull() ?: 0.0) > 0) || !it.toDouble().isFinite() }) {
+                put("spreads", "Enter two numbers above 0.")
+            }
+        }
+
+    override fun calculate(planner: StudyPlanner): StudyPage {
+        val scale = standardNormalQuantile(0.975) / sqrt(people.toInt().toDouble())
+        val scores = measures.zip(spreads.map(String::toDouble))
+        return StudyPage(
+            assumptions =
+                listOf("Design" to kind.title, "People" to people) +
+                    scores.map { (name, sd) -> "Standard deviation of $name" to "${entered(sd)} points" },
+            chances = scores.map { (name, sd) -> name to rounded(scale * sd) },
+            code =
+                buildString {
+                    appendLine("import com.axiotypic.statistics.standardNormalQuantile")
+                    appendLine("fun main() {")
+                    appendLine("    val scale = standardNormalQuantile(0.975) / kotlin.math.sqrt(${people.toInt()}.0)")
+                    for ((name, sd) in scores) {
+                        appendLine("    System.out.printf(java.util.Locale.US, \"$name: %.2f%n\", scale * $sd)")
+                    }
+                    appendLine("}")
+                },
+        )
+    }
+}
+
+class AddedKindTest {
+    @Test
+    fun `a new kind supplies its own inputs results and report`() {
+        val extra: StudyKind = PrecisionStudy
+        val planner = StudyPlanner()
+        assertFailsWith<IllegalArgumentException> { planner.calculate(extra.create()!!) }
+        val page = planner.calculate(PrecisionInputs("100"))
+        assertEquals(listOf("Reading" to "1.96", "Spelling" to "3.92"), page.chances)
+        assertTrue("| Standard deviation of Spelling | 20 points |" in page.report.markdown)
+        assertTrue("<td>Reading</td><td>1.96</td>" in page.report.html)
+        assertTrue("Chances by size" !in page.report.markdown)
+    }
+}

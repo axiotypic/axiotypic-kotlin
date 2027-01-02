@@ -10,28 +10,3 @@ internal fun String.literal() =
         }
         append('"')
     }
-
-internal fun PlanInputs.regressionCode(): String =
-    buildString {
-        val model = checkNotNull(regression)
-        appendLine("import com.axiotypic.studydesigner.*")
-        appendLine("import com.axiotypic.studydesigner.causal.RegressionDesign")
-        appendLine()
-        appendLine("fun main() {")
-        appendLine("    val regression = RegressionDesign(")
-        appendLine("        ${model.cause.literal()}, ${model.outcome.literal()},")
-        appendLine("        listOf(${model.adjusted.joinToString { it.literal() }}),")
-        appendLine("        ${model.spread}, ${model.lowersOutcome},")
-        appendLine("    )")
-        appendLine("    val form = PlanForm(")
-        appendLine(
-            "        StudyDesign.REGRESSION, \"${entered(
-                gain,
-            )}\", \"${entered(spread)}\", ${gainSd?.let { entered(it).literal() }},",
-        )
-        appendLine("        \"$size\", \"$level\", \"$targetPercent\", $twoSided, regression,")
-        appendLine("    )")
-        appendLine("    val plan = StudyPlanner().plan(checkNotNull(form.inputs()))")
-        appendLine("    println(plan.report.markdown)")
-        appendLine("}")
-    }

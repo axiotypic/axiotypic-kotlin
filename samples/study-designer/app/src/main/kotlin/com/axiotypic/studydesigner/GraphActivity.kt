@@ -38,7 +38,7 @@ class GraphActivity : Activity() {
     private lateinit var drawing: GraphView
     private lateinit var status: TextView
     private lateinit var results: LinearLayout
-    private var transfer: PlanForm? = null
+    private var transfer: RegressionInputs? = null
 
     private fun button(id: Int) = findViewById<Button>(id)
 

@@ -30,20 +30,48 @@ class StudyPlan internal constructor(
     val notice = sizeNotice()
     val chances =
         listOfNotNull(
-            "Power" to inputs.displayPower(result.power),
+            "Power" to inputs.model.displayPower(result.power),
             assurance?.let { "Assurance" to percent(it) },
         )
     val targets = targetRows()
     val details = detailRows()
     val charts = charts()
-    val report = report()
-    val code = exampleCode()
+    val page =
+        StudyPage(
+            assumptions = inputs.assumptions(),
+            notes = inputs.model.notes,
+            notice = notice,
+            chances = chances,
+            targets = targets,
+            details = details,
+            detailsTitle = "Test details",
+            charts = charts,
+            table = table,
+            tableTitle = "Chances by size",
+            help =
+                listOfNotNull(
+                    "Power is the chance of a significant result if the true gain equals the expected gain.",
+                    assurance?.let {
+                        "Assurance is the chance of finding a real gain, " +
+                            "averaged over the plausible gains."
+                    },
+                ),
+            code = inputs.model.code(inputs),
+        )
+    val report get() = page.report
+    val code get() = page.code
 }
 
 /** One planner per worker. Keep only the last complete search and size curve. */
 class StudyPlanner {
     private var search: Pair<PlanInputs, Targets>? = null
     private var series: Pair<PlanInputs, List<SizePoint>>? = null
+
+    fun calculate(inputs: StudyInputs): StudyPage {
+        require(inputs.problems.isEmpty()) { "Complete the study before calculating a plan." }
+        checkCancelled()
+        return inputs.calculate(this)
+    }
 
     fun plan(inputs: PlanInputs): StudyPlan {
         checkCancelled()
@@ -68,7 +96,7 @@ class StudyPlanner {
         val curve =
             series?.takeIf { it.first == curveKey && it.second.last().size in largest..(10 * largest) }?.second ?: run {
                 val end = niceLimit(maxOf(10.0, largest * 1.35)).toInt()
-                val start = test.minimum
+                val start = inputs.model.minimum
                 val points =
                     (0..79).map { start + round((end - start) * (it / 79.0).pow(1.7)).toInt() }.distinct().map {
                         checkCancelled()
