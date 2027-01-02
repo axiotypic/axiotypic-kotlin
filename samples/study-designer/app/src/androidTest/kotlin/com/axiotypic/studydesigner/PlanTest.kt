@@ -19,7 +19,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import com.axiotypic.studydesigner.causal.CausalGraph
+import com.axiotypic.studydesigner.causal.CausalInputs
+import com.axiotypic.studydesigner.causal.GraphArrow
 import com.axiotypic.studydesigner.causal.GraphFile
+import com.axiotypic.studydesigner.causal.GraphSelection
+import com.axiotypic.studydesigner.causal.GraphVariable
 import java.io.File
 import java.util.concurrent.FutureTask
 
@@ -229,6 +234,7 @@ class PlanTest : Instrumentation() {
         waitForGraph()
         ui { view(R.id.undo).performClick() }
         waitForGraph()
+        checkDrawing(graph)
         val file = File(targetContext.cacheDir, "study.json")
         try {
             ui { graph.document(Uri.fromFile(file), save = true) }
@@ -283,6 +289,108 @@ class PlanTest : Instrumentation() {
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
             check(labels.toList().containsAll(listOf("85.12%", "132", "230")))
         }
+    }
+
+    private fun checkDrawing(activity: GraphActivity) {
+        val editor = activity.editor
+        val view = ui { view(R.id.drawing) as GraphView }
+        val original = ui { editor.inputs }
+        val chain = (0..14).joinToString(" -> ") { "V$it" }
+        ui {
+            editor.replaceStudy(GraphFile.read("dag { V0 [e] V14 [o] $chain }").inputs)
+            activity.refresh()
+        }
+        waitForGraph()
+        val height =
+            ui {
+                check(view.drawing.arrows.size == 14 && view.height > view.dp(1000))
+                editor.select(GraphSelection.Arrow(7, 8))
+                editor.deleteSelection()
+                activity.refresh()
+                view.height
+            }
+        waitForGraph()
+        ui {
+            check(view.height == height && view.drawing.arrows.size == 13)
+            editor.undo()
+            editor.undo()
+            check(editor.inputs === original)
+            val variables =
+                listOf(
+                    GraphVariable(0, "A", x = 0.0, y = 0.0),
+                    GraphVariable(1, "B", x = 144.0 / 312, y = 0.0),
+                    GraphVariable(2, "C", x = 0.45, y = 0.2),
+                )
+            editor.replaceStudy(CausalInputs(CausalGraph(variables, listOf(GraphArrow(0, 1, 0.3))), 0, 1))
+            activity.refresh()
+        }
+        waitForGraph()
+
+        fun touch(
+            action: Int,
+            x: Float,
+            y: Float,
+        ) {
+            val now = SystemClock.uptimeMillis()
+            val scale = view.resources.displayMetrics.density
+            val event = MotionEvent.obtain(now, now, action, x * scale, y * scale, 0)
+            view.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        ui {
+            val label =
+                view.drawing.arrows
+                    .single()
+                    .label
+            touch(MotionEvent.ACTION_DOWN, label.x, label.y)
+            touch(MotionEvent.ACTION_UP, label.x, label.y)
+            check(editor.selection == GraphSelection.Arrow(0, 1))
+        }
+        // Back can reach the graph before the arrow menu takes focus.
+        await("The arrow menu did not open.") {
+            WindowInspector.getGlobalWindowViews().any {
+                it.hasWindowFocus() && it.findViewById<View>(android.R.id.button2)?.isShown == true
+            }
+        }
+        ui {
+            val menu = WindowInspector.getGlobalWindowViews().single { it.hasWindowFocus() }
+            menu.findViewById<View>(android.R.id.button2).performClick()
+        }
+        waitForGraph()
+        ui {
+            val arrow = view.drawing.arrows.single()
+            val target = view.drawing.boxes.getValue(2)
+
+            fun drag(
+                x: Float,
+                finish: Int,
+            ) {
+                touch(MotionEvent.ACTION_DOWN, x, arrow.startY)
+                touch(MotionEvent.ACTION_MOVE, target.x, target.y)
+                touch(finish, target.x, target.y)
+            }
+            drag(arrow.startX, MotionEvent.ACTION_CANCEL)
+            check(
+                editor.inputs.graph.arrows
+                    .single() == GraphArrow(0, 1, 0.3),
+            )
+            drag(arrow.startX, MotionEvent.ACTION_UP)
+            check(
+                editor.inputs.graph.arrows
+                    .single() == GraphArrow(2, 1, 0.3),
+            )
+            editor.undo()
+            drag(arrow.tipX, MotionEvent.ACTION_UP)
+            check(
+                editor.inputs.graph.arrows
+                    .single() == GraphArrow(0, 2, 0.3),
+            )
+            editor.undo()
+            editor.undo()
+            check(editor.inputs === original)
+            activity.refresh()
+        }
+        waitForGraph()
     }
 
     private fun descendants(view: View): Sequence<View> =

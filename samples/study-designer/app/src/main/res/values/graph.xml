@@ -19,7 +19,7 @@
     <string name="variables">Variables</string>
     <string name="arrows">Arrows</string>
     <string name="adjust">Adjust for</string>
-    <string name="graph_instructions">Tap a variable or arrow to edit it. Drag a variable to move it. You can also use the lists below.</string>
+    <string name="graph_instructions">Tap a variable, arrow or effect to edit it. Drag a variable to move it. Drag a circled arrow end to reconnect it. You can also use the lists below.</string>
     <string name="graph_key">Solid teal shows the effect. Dashed orange marks a source of bias. Dotted outlines mark unmeasured variables.</string>
     <string name="graph_question">%1$s → %2$s\u0020\u0020·\u0020\u0020Edit</string>
     <string name="graph_settings">%1$s people\u0020\u0020·\u0020\u0020Target %2$s%%\u0020\u0020·\u0020\u0020Edit</string>

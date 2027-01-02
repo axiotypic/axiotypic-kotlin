@@ -29,14 +29,24 @@ class CausalGraph {
     companion object {
         const val MAX_VARIABLES = 15
         const val MAX_NAME_LENGTH = 40
+        private const val PER_LINE = 3
     }
 
     val variables: List<GraphVariable>
     val arrows: List<GraphArrow>
+
+    /** Height in lines of boxes. Edits keep room for earlier positions until Arrange resets them. */
+    val lines: Int
+    internal val fewestLines: Int
+    private val depth: Map<String, Int>
     internal val dag: Dag
     val hasSpace get() = variables.size < MAX_VARIABLES
 
-    constructor(variables: List<GraphVariable> = emptyList(), arrows: List<GraphArrow> = emptyList()) {
+    constructor(
+        variables: List<GraphVariable> = emptyList(),
+        arrows: List<GraphArrow> = emptyList(),
+        lines: Int = 0,
+    ) {
         if (variables.size > MAX_VARIABLES) reject(GraphProblem.TOO_MANY_VARIABLES)
         val names = mutableSetOf<String>()
         val builder = DagBuilder()
@@ -47,7 +57,7 @@ class CausalGraph {
                 when {
                     name.isEmpty() -> reject(GraphProblem.EMPTY_NAME)
                     name.length > MAX_NAME_LENGTH -> reject(GraphProblem.LONG_NAME)
-                    name.any(Char::isISOControl) -> reject(GraphProblem.CONTROL_CHARACTER)
+                    name.any(::invalidNameCharacter) -> reject(GraphProblem.CONTROL_CHARACTER)
                     !names.add(nameKey(name)) -> reject(GraphProblem.DUPLICATE_NAME)
                 }
                 require(checked.none { it.id == v.id }) { "Variable IDs must be unique." }
@@ -74,10 +84,26 @@ class CausalGraph {
                 // The declarations and individual arrows passed. The builder checks cycles last.
                 reject(GraphProblem.LOOP)
             }
+
+        depth =
+            buildMap {
+                for (v in dag.topologicalOrder) {
+                    put(v.id, 1 + (dag.parents(v).maxOfOrNull { getValue(it.id) } ?: 0))
+                }
+            }
+        // Match Study Designer's file format. Each layer needs at most (count + 2) / 3
+        // lines. Sum before division to allow different arrangements of the same graph.
+        val layers = depth.values.maxOrNull() ?: 0
+        val room = 5 + (variables.size - 7).coerceIn(0, 3)
+        fewestLines = maxOf(room, (variables.size + (PER_LINE - 1) * layers) / PER_LINE)
+        this.lines = lines.coerceIn(fewestLines, MAX_VARIABLES)
     }
 
     // A move cannot change the graph used by an analysis. Keep its variable identities during a drag.
-    private constructor(graph: CausalGraph, placed: List<GraphVariable>) {
+    private constructor(graph: CausalGraph, placed: List<GraphVariable>, lines: Int = graph.lines) {
+        this.lines = lines
+        fewestLines = graph.fewestLines
+        depth = graph.depth
         variables = Collections.unmodifiableList(placed)
         arrows = graph.arrows
         dag = graph.dag
@@ -91,8 +117,13 @@ class CausalGraph {
         to: Int,
     ): GraphArrow = arrows.find { it.from == from && it.to == to } ?: reject(GraphProblem.UNKNOWN_ARROW)
 
+    internal fun edited(
+        variables: List<GraphVariable> = this.variables,
+        arrows: List<GraphArrow> = this.arrows,
+    ) = CausalGraph(variables, arrows, lines)
+
     internal fun replace(variable: GraphVariable) =
-        CausalGraph(variables.map { if (it.id == variable.id) variable else it }, arrows)
+        edited(variables = variables.map { if (it.id == variable.id) variable else it })
 
     internal fun move(
         id: Int,
@@ -103,7 +134,7 @@ class CausalGraph {
         return CausalGraph(this, variables.map { if (it.id == id) moved else it })
     }
 
-    // The page is wider than it is high. Prefer the grid point farthest from its nearest neighbor.
+    // Allow for the width of a box when finding the grid point farthest from its neighbors.
     internal fun newVariable(): GraphVariable {
         if (!hasSpace) reject(GraphProblem.TOO_MANY_VARIABLES)
         val last = variables.maxOfOrNull { it.id } ?: -1
@@ -124,32 +155,35 @@ class CausalGraph {
         val (x, y) =
             (0..8)
                 .flatMap { x -> (0..8).map { y -> x / 8.0 to y / 8.0 } }
-                .maxBy { (x, y) -> variables.minOf { hypot(1.6 * (x - it.x), y - it.y) } }
+                .maxBy { (x, y) -> variables.minOf { hypot(x - it.x, (lines - 1) * (y - it.y) / 2) } }
         return GraphVariable(id, name, x = x, y = y)
     }
 
-    /** Place each variable one row below its deepest parent. Keep declaration order within a row. */
+    /** Split wide layers across lines, keeping each cause above its effects. */
     fun arrange(): CausalGraph {
-        if (variables.size < 2) return this
-        val depth = mutableMapOf<String, Int>()
-        for (v in dag.topologicalOrder) {
-            depth[v.id] = dag.parents(v).maxOfOrNull { depth.getValue(it.id) + 1 } ?: 0
-        }
-        val rows = variables.groupBy { depth.getValue(it.name) }
-        val last = rows.keys.max()
+        if (variables.size < 2) return if (lines == fewestLines) this else CausalGraph(this, variables, fewestLines)
+        val layers = variables.groupBy { depth.getValue(it.name) }.toSortedMap()
+        val rows =
+            layers.values.flatMap { layer ->
+                // Put neighboring variables on different lines to spread each line across the page.
+                val count = (layer.size + PER_LINE - 1) / PER_LINE
+                List(count) { line -> layer.filterIndexed { index, _ -> index % count == line } }
+            }
 
         fun share(
             index: Int,
             end: Int,
         ) = if (end == 0) 0.5 else index.toDouble() / end
-        val placed =
-            variables.map { v ->
-                val level = depth.getValue(v.name)
-                val row = rows.getValue(level)
-                v.copy(x = share(row.indexOf(v), row.lastIndex), y = share(level, last))
+        val placed = mutableMapOf<Int, GraphVariable>()
+        rows.forEachIndexed { line, row ->
+            row.forEachIndexed { column, v ->
+                placed[v.id] = v.copy(x = share(column, row.lastIndex), y = share(line, rows.lastIndex))
             }
-        return CausalGraph(this, placed)
+        }
+        return CausalGraph(this, variables.map { placed.getValue(it.id) }, fewestLines)
     }
+
+    private fun invalidNameCharacter(c: Char) = c.isISOControl() || c == '\u2028' || c == '\u2029'
 
     private fun inside(value: Double) = if (value.isNaN()) 0.5 else value.coerceIn(0.0, 1.0)
 

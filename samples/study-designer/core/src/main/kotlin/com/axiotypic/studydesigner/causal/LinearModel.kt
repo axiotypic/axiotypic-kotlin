@@ -117,6 +117,6 @@ internal class LinearModel(
                 if (abs(effect) > 2.0) return null
                 it.copy(effect = effect)
             }
-        return CausalGraph(graph.variables, arrows)
+        return graph.edited(arrows = arrows)
     }
 }

@@ -52,6 +52,7 @@ class GraphActivity : Activity() {
         drawing = findViewById(R.id.drawing)
         drawing.editor = editor
         drawing.edit = controls::edit
+        drawing.reconnect = controls::reconnect
         drawing.changed = ::refresh
         results = findViewById(R.id.analysis)
         status = findViewById(R.id.graph_status)
@@ -107,6 +108,7 @@ class GraphActivity : Activity() {
                 input.people?.let(::entered) ?: "?",
                 input.targetPercent?.let(::entered) ?: "?",
             )
+        drawing.requestLayout()
         drawing.analysis = null
         drawing.contentDescription =
             "${graph.variables.size} variables and ${graph.arrows.size} arrows. Use the lists below to edit."
