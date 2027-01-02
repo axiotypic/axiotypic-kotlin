@@ -18,6 +18,20 @@ class GraphFileTest {
         """.trimIndent()
 
     @Test
+    fun `only extra lines survive a trip through a version one file`() {
+        fun save(lines: String): String {
+            val text = sample.replaceFirst("{", """{"lines":$lines,""")
+            return GraphFile.write(GraphFile.read(text).inputs)
+        }
+        for (lines in listOf("null", "-5", "5")) assertFalse("\"lines\"" in save(lines))
+        assertTrue("\"lines\": 6" in save("6"))
+        assertTrue("\"lines\": 15" in save("2000000000"))
+        for (lines in listOf("1.2", "1e1", "\"6\"", "true", "2147483648", "6, \"lines\":7")) {
+            assertEquals(GraphProblem.NOT_A_GRAPH, assertFailsWith<GraphException> { save(lines) }.problem)
+        }
+    }
+
+    @Test
     fun `a second key is rejected even if it is escaped and would hide the first value`() {
         for ((field, extra) in listOf(
             "\"version\":" to "\"ver\\u0073ion\":99,",
@@ -116,14 +130,12 @@ class GraphFileTest {
         val (study, note) = GraphFile.read(text)
         val graph = study.graph
         assertEquals(1.0, graph[0].y)
-        assertEquals(
-            14,
-            graph.variables
-                .drop(1)
-                .map { it.x }
-                .distinct()
-                .size,
-        )
+        val rows = graph.variables.drop(1).groupBy { it.y }
+        assertEquals(5, rows.size)
+        for (row in rows.values) {
+            assertTrue(row.size <= 3)
+            assertEquals(row.size, row.map { it.x }.distinct().size)
+        }
         assertTrue(graph.variables.drop(1).all { it.y < graph[0].y })
         assertTrue(graph.arrows.all { it.effect == 0.2 })
         assertTrue(note!!.contains("0.2"))

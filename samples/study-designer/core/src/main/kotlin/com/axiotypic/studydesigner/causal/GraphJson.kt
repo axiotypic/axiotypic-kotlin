@@ -28,6 +28,7 @@ internal object GraphJson {
             "outcome",
             "people",
             "targetPercent",
+            "lines",
         )
     private val variableFields = setOf("name", "isMeasured", "x", "y")
     private val arrowFields = setOf("from", "to", "effect")
@@ -66,6 +67,7 @@ internal object GraphJson {
                 study.outcome?.let { put("outcome", graph[it].name) }
                 study.people?.let { put("people", it) }
                 study.targetPercent?.let { put("targetPercent", it) }
+                if (graph.lines > graph.fewestLines) put("lines", graph.lines)
             }
         return json.encodeToString(JsonObject.serializer(), document)
     }
@@ -100,8 +102,9 @@ internal object GraphJson {
                 val a = entry.record(arrowFields)
                 GraphArrow(id(a["from"]), id(a["to"]), a["effect"].double())
             }
+        val lines = study.optional("lines")?.let { it.numeric().toIntOrNull() ?: invalid() } ?: 0
         return CausalInputs(
-            CausalGraph(variables, arrows),
+            CausalGraph(variables, arrows, lines),
             study.optional("cause")?.let(::id),
             study.optional("outcome")?.let(::id),
             study.array("adjusted").map(::id),

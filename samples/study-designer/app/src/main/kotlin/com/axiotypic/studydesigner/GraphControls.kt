@@ -197,6 +197,7 @@ internal class GraphControls(
 
     fun edit(part: GraphSelection) {
         editor.select(part)
+        activity.findViewById<GraphView>(R.id.drawing).invalidate()
         when (part) {
             GraphSelection.None -> Unit
             is GraphSelection.Variable -> editVariable(graph[part.id])
@@ -238,6 +239,20 @@ internal class GraphControls(
                 5 -> {
                     change { deleteSelection() }
                 }
+            }
+        }
+    }
+
+    fun reconnect(
+        arrow: GraphSelection.Arrow,
+        endpoint: Int,
+        id: Int,
+    ) {
+        change {
+            if (endpoint == arrow.from) {
+                reconnect(arrow.from, arrow.to, newFrom = id)
+            } else {
+                reconnect(arrow.from, arrow.to, newTo = id)
             }
         }
     }

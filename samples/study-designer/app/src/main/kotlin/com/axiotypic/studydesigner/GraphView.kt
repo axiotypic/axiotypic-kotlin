@@ -13,13 +13,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import com.axiotypic.studydesigner.causal.CausalAnalysis
-import com.axiotypic.studydesigner.causal.GraphArrow
+import com.axiotypic.studydesigner.causal.GraphDrawing
 import com.axiotypic.studydesigner.causal.GraphEditor
 import com.axiotypic.studydesigner.causal.GraphSelection
 import com.axiotypic.studydesigner.causal.GraphVariable
-import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** The Variables and Arrows lists provide the same edits without pointing or dragging. */
 class GraphView(
@@ -28,6 +27,7 @@ class GraphView(
 ) : View(context, attrs) {
     internal lateinit var editor: GraphEditor
     internal lateinit var changed: () -> Unit
+    internal lateinit var reconnect: (GraphSelection.Arrow, Int, Int) -> Unit
     internal lateinit var edit: (GraphSelection) -> Unit
     internal var analysis: CausalAnalysis? = null
         set(value) {
@@ -41,77 +41,107 @@ class GraphView(
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = RectF()
     private val tip = Path()
-    private val dashed = DashPathEffect(floatArrayOf(dp(6).toFloat(), dp(3).toFloat()), 0f)
-    private val dotted = DashPathEffect(floatArrayOf(dp(2).toFloat(), dp(3).toFloat()), 0f)
+    private val dashed = DashPathEffect(floatArrayOf(6f, 3f), 0f)
+    private val dotted = DashPathEffect(floatArrayOf(2f, 3f), 0f)
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private val scale get() = resources.displayMetrics.density
     private val graph get() = editor.inputs.graph
-    private val halfW get() = min(dp(47).toFloat(), width / 7.2f)
-    private val halfH get() = dp(21).toFloat()
-    private val marginX get() = halfW + dp(8)
-    private val marginY get() = halfH + dp(10)
+    private var cached: GraphDrawing? = null
+    internal val drawing: GraphDrawing
+        get() {
+            val span = width / scale
+            cached?.takeIf { it.graph === graph && it.width == span }?.let { return it }
+            return GraphDrawing(graph, span).also { cached = it }
+        }
 
-    private fun x(v: GraphVariable) = marginX + (width - 2 * marginX) * v.x.toFloat()
-
-    private fun y(v: GraphVariable) = marginY + (height - 2 * marginY) * v.y.toFloat()
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        val height = (GraphDrawing.height(graph) * scale).roundToInt()
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(height, heightMeasureSpec))
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        for (a in graph.arrows) arrow(canvas, a)
-        for (v in graph.variables) node(canvas, v)
+        canvas.save()
+        canvas.scale(scale, scale)
+        val layout = drawing
+        for (a in layout.arrows) arrow(canvas, a)
+        for (a in layout.arrows) label(canvas, a)
+        for (v in graph.variables) node(canvas, v, layout.boxes.getValue(v.id))
         if (graph.variables.isEmpty()) {
             paint.color = gray
-            paint.textSize = dp(14).toFloat()
+            paint.textSize = 14f
             paint.textAlign = Paint.Align.CENTER
-            canvas.drawText(context.getString(R.string.empty_graph), width / 2f, height / 2f, paint)
+            canvas.drawText(context.getString(R.string.empty_graph), layout.width / 2, layout.height / 2, paint)
         }
+        canvas.restore()
     }
+
+    private fun color(a: GraphDrawing.Arrow) =
+        when {
+            analysis?.mainFault?.arrows?.contains(a.edge) == true -> orange
+            analysis?.effectArrows?.contains(a.edge) == true -> teal
+            else -> gray
+        }
 
     private fun arrow(
         canvas: Canvas,
-        a: GraphArrow,
+        a: GraphDrawing.Arrow,
     ) {
-        val from = graph[a.from]
-        val to = graph[a.to]
-        val dx = x(to) - x(from)
-        val dy = y(to) - y(from)
-        val distance = hypot(dx, dy)
-        if (distance < 1f) return
-        val ux = dx / distance
-        val uy = dy / distance
-        val cut = min(halfW / abs(ux), halfH / abs(uy)) + dp(2)
-        if (distance <= cut * 2) return
-        val endX = x(to) - cut * ux
-        val endY = y(to) - cut * uy
-        val bias = analysis?.mainFault?.arrows?.contains(a) == true
-        val effect = analysis?.effectArrows?.contains(a) == true
-        paint.color =
-            when {
-                bias -> orange
-                effect -> teal
-                else -> gray
-            }
-        paint.strokeWidth = if (effect || bias) dp(3).toFloat() else dp(1).toFloat()
+        paint.color = color(a)
+        paint.strokeWidth = if (paint.color == gray) 1.5f else 3f
         paint.style = Paint.Style.STROKE
-        paint.pathEffect = if (bias) dashed else null
-        canvas.drawLine(x(from), y(from), endX, endY, paint)
+        paint.pathEffect = if (paint.color == orange) dashed else null
+        val x = a.tipX - a.headLength * a.ux
+        val y = a.tipY - a.headLength * a.uy
+        canvas.drawLine(a.startX, a.startY, x + a.ux, y + a.uy, paint)
         paint.pathEffect = null
         paint.style = Paint.Style.FILL
-        val length = dp(9)
-        val wing = dp(4)
+        val wing = a.headLength * 0.48f
         tip.rewind()
-        tip.moveTo(endX, endY)
-        tip.lineTo(endX - length * ux - wing * uy, endY - length * uy + wing * ux)
-        tip.lineTo(endX - length * ux + wing * uy, endY - length * uy - wing * ux)
+        tip.moveTo(a.tipX, a.tipY)
+        tip.lineTo(x - wing * a.uy, y + wing * a.ux)
+        tip.lineTo(x + wing * a.uy, y - wing * a.ux)
         tip.close()
         canvas.drawPath(tip, paint)
+        if (editor.selection == a.selection) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.5f
+            canvas.drawCircle(a.startX, a.startY, 4f, paint)
+            canvas.drawCircle(a.tipX, a.tipY, 4f, paint)
+            if (moved && hit == a.selection && end != null) {
+                val atTail = end == a.edge.from
+                val startX = if (atTail) a.tipX else a.startX
+                val startY = if (atTail) a.tipY else a.startY
+                canvas.drawLine(startX, startY, dragX, dragY, paint)
+            }
+        }
+    }
+
+    private fun label(
+        canvas: Canvas,
+        a: GraphDrawing.Arrow,
+    ) {
+        val (x, y, w, h) = a.label
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+        canvas.drawRoundRect(x - w, y - h, x + w, y + h, 4f, 4f, paint)
+        val color = color(a)
+        paint.color = if (color == gray) ink else color
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = 11f
+        canvas.drawText(a.text, x, y - (paint.ascent() + paint.descent()) / 2, paint)
     }
 
     private fun node(
         canvas: Canvas,
         v: GraphVariable,
+        bounds: GraphDrawing.Box,
     ) {
-        val cx = x(v)
-        val cy = y(v)
+        val (cx, cy, halfW, halfH) = bounds
         val input = editor.inputs
         val fill =
             when (v.id) {
@@ -120,7 +150,7 @@ class GraphView(
                 in input.adjusted -> Color.rgb(218, 246, 237)
                 else -> Color.WHITE
             }
-        val radius = dp(9).toFloat()
+        val radius = 9f
         box.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
         paint.style = Paint.Style.FILL
         paint.color = fill
@@ -128,15 +158,15 @@ class GraphView(
         paint.style = Paint.Style.STROKE
         paint.pathEffect = if (v.isMeasured) null else dotted
         paint.color = if (v.id in input.adjusted) teal else gray
-        paint.strokeWidth = dp(1).toFloat()
+        paint.strokeWidth = 1f
         canvas.drawRoundRect(box, radius, radius, paint)
         paint.pathEffect = null
         paint.style = Paint.Style.FILL
         paint.textAlign = Paint.Align.CENTER
         paint.color = if (fill == ink || fill == teal) Color.WHITE else ink
         paint.typeface = Typeface.DEFAULT_BOLD
-        paint.textSize = dp(12).toFloat()
-        val available = 2 * (halfW - dp(4))
+        paint.textSize = 12f
+        val available = maxOf(0f, 2 * (halfW - 4f))
         val name = v.name
         val baseline = cy - (paint.ascent() + paint.descent()) / 2
         if (paint.measureText(name) <= available) {
@@ -151,8 +181,8 @@ class GraphView(
                 } else {
                     rest.take(paint.breakText(rest, true, available - paint.measureText("…"), null)) + "…"
                 }
-            canvas.drawText(name, 0, split, cx, baseline - dp(7), paint)
-            canvas.drawText(last, cx, baseline + dp(7), paint)
+            canvas.drawText(name, 0, split, cx, baseline - 7f, paint)
+            canvas.drawText(last, cx, baseline + 7f, paint)
         }
     }
 
@@ -161,38 +191,23 @@ class GraphView(
     private var hit: GraphSelection = GraphSelection.None
     private var moved = false
 
-    private fun pick(
-        px: Float,
-        py: Float,
-    ): GraphSelection {
-        val v = graph.variables.lastOrNull { abs(px - x(it)) <= halfW && abs(py - y(it)) <= halfH }
-        if (v != null) return GraphSelection.Variable(v.id)
-        var best: GraphSelection = GraphSelection.None
-        var near = dp(14).toFloat()
-        for (a in graph.arrows) {
-            val start = graph[a.from]
-            val end = graph[a.to]
-            val dx = x(end) - x(start)
-            val dy = y(end) - y(start)
-            val t = ((px - x(start)) * dx + (py - y(start)) * dy) / (dx * dx + dy * dy)
-            if (t !in 0f..1f) continue
-            val distance = hypot(px - x(start) - t * dx, py - y(start) - t * dy)
-            if (distance < near) {
-                best = GraphSelection.Arrow(a.from, a.to)
-                near = distance
-            }
-        }
-        return best
-    }
+    private var end: Int? = null
+    private var dragX = 0f
+    private var dragY = 0f
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        val x = event.x / scale
+        val y = event.y / scale
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
                 moved = false
-                hit = pick(downX, downY)
-                if (hit is GraphSelection.Variable) parent.requestDisallowInterceptTouchEvent(true)
+                val layout = drawing
+                val selected = layout.arrows.find { it.selection == editor.selection }
+                end = selected?.endAt(x, y)
+                hit = if (selected != null && end != null) selected.selection else layout.pick(x, y)
+                if (hit is GraphSelection.Variable || end != null) parent.requestDisallowInterceptTouchEvent(true)
             }
 
             MotionEvent.ACTION_MOVE -> {
@@ -200,23 +215,30 @@ class GraphView(
                 val variable = hit as? GraphSelection.Variable
                 if (moved && variable != null) {
                     if (!editor.isDragging) editor.beginDrag(variable.id)
-                    editor.dragTo(
-                        ((event.x - marginX) / (width - 2 * marginX)).toDouble(),
-                        ((event.y - marginY) / (height - 2 * marginY)).toDouble(),
-                    )
+                    editor.dragTo(drawing.graphX(x), drawing.graphY(y))
+                    invalidate()
+                } else if (moved && end != null) {
+                    dragX = x
+                    dragY = y
                     invalidate()
                 }
             }
 
             MotionEvent.ACTION_UP -> {
                 parent.requestDisallowInterceptTouchEvent(false)
+                val arrow = hit as? GraphSelection.Arrow
+                val endpoint = end
                 if (editor.isDragging) {
                     editor.finishDrag()
                     changed()
                 } else if (!moved) {
                     performClick()
+                } else if (arrow != null && endpoint != null) {
+                    drawing.variableAt(x, y)?.let { reconnect(arrow, endpoint, it) }
                 }
                 hit = GraphSelection.None
+                end = null
+                invalidate()
             }
 
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
@@ -236,6 +258,7 @@ class GraphView(
         parent.requestDisallowInterceptTouchEvent(false)
         moved = true
         hit = GraphSelection.None
+        end = null
         editor.cancel()
         invalidate()
     }

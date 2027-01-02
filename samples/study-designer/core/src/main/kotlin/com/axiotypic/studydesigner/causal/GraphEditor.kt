@@ -56,7 +56,7 @@ class GraphEditor(
 
     fun addVariable(): Int {
         val variable = graph.newVariable()
-        change(CausalGraph(graph.variables + variable, graph.arrows), GraphSelection.Variable(variable.id))
+        change(graph.edited(variables = graph.variables + variable), GraphSelection.Variable(variable.id))
         return variable.id
     }
 
@@ -83,7 +83,7 @@ class GraphEditor(
         to: Int,
         effect: Double = GraphArrow.DEFAULT_EFFECT,
     ) = change(
-        CausalGraph(graph.variables, graph.arrows + GraphArrow(from, to, effect)),
+        graph.edited(arrows = graph.arrows + GraphArrow(from, to, effect)),
         GraphSelection.Arrow(from, to),
     )
 
@@ -113,7 +113,7 @@ class GraphEditor(
     ) {
         val old = graph.arrow(from, to)
         val arrows = graph.arrows.map { if (it == old) replacement else it }
-        change(CausalGraph(graph.variables, arrows), GraphSelection.Arrow(replacement.from, replacement.to))
+        change(graph.edited(arrows = arrows), GraphSelection.Arrow(replacement.from, replacement.to))
     }
 
     fun deleteSelection() {
@@ -126,11 +126,11 @@ class GraphEditor(
                 }
 
                 is GraphSelection.Arrow -> {
-                    CausalGraph(graph.variables, graph.arrows - graph.arrow(part.from, part.to))
+                    graph.edited(arrows = graph.arrows - graph.arrow(part.from, part.to))
                 }
 
                 is GraphSelection.Variable -> {
-                    CausalGraph(
+                    graph.edited(
                         graph.variables.filterNot { it.id == part.id },
                         graph.arrows.filterNot { it.from == part.id || it.to == part.id },
                     )
@@ -213,7 +213,7 @@ class GraphEditor(
         selection: GraphSelection = current.selection,
     ) {
         cancel()
-        if (next.hasSameResults(study) && next.graph.variables == graph.variables) {
+        if (next.hasSameResults(study) && next.graph.variables == graph.variables && next.graph.lines == graph.lines) {
             select(selection)
             return
         }

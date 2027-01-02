@@ -26,7 +26,9 @@ class CausalAnalyst {
                                 val position = inputs.graph[variable.id]
                                 variable.copy(x = position.x, y = position.y)
                             }
-                        remedy.copy(inputs = remedy.inputs.withGraph(CausalGraph(moved, graph.arrows)))
+                        remedy.copy(
+                            inputs = remedy.inputs.withGraph(CausalGraph(moved, graph.arrows, inputs.graph.lines)),
+                        )
                     }
                 previous.copy(inputs = inputs, remedies = remedies)
             } else {
@@ -142,7 +144,7 @@ private class Study(
                 tryChange(measured, v.id, false)?.let(::add)
             }
             if (isEmpty() && hidden.size > 1) {
-                val measured = CausalGraph(graph.variables.map { it.copy(isMeasured = true) }, graph.arrows)
+                val measured = graph.edited(variables = graph.variables.map { it.copy(isMeasured = true) })
                 tryChange(measured, null, false)?.let(::add)
             }
             if (model.impossible == null) {

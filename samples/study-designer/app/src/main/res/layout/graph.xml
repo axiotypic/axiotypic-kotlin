@@ -16,7 +16,7 @@
         <com.axiotypic.studydesigner.GraphView
             android:id="@+id/drawing"
             android:layout_width="match_parent"
-            android:layout_height="300dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/input" />
         <LinearLayout style="@style/Row">
             <Button android:id="@+id/undo" style="@style/GraphAction" android:text="@string/undo" />

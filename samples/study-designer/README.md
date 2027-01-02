@@ -58,7 +58,10 @@ would fall outside 0.000000001 to 100,000 points. The gain is positive even for 
 description names the direction, the cause, the outcome and any adjustments. A transfer needs a valid choice,
 a positive spread and an absolute effect above 0.000000001 SD.
 
-Tap a variable or arrow to edit it. Drag a variable to move it. The **Variables** and **Arrows** lists offer
+Tap a variable, arrow or effect to edit it. The numbers on the arrows show effects in standard deviations,
+rounded to two decimal places. The editor and saved file keep the full value. Drag a variable to move it.
+To reconnect an arrow, tap its effect, close the menu and drag a circled end to another variable.
+If both ends are within reach, the nearer end moves. The **Variables** and **Arrows** lists offer
 the same edits with a keyboard or TalkBack. **Move** takes percentages from the left and top. Edit the question
 above the graph to choose the cause and outcome. Use **File** to open a Study Designer JSON file or DAGitty
 text, save JSON, start a new graph or restore the example. **Back to planner** keeps the graph without
@@ -104,11 +107,14 @@ val saved = GraphFile.write(editor.inputs)
 DAGitty records arrows without effect sizes. Show `opened.note` so the user knows that each arrow starts at 0.2.
 If the file marks several exposures or outcomes, the reader takes the first of each in declaration order.
 If every variable has a position, the reader scales each axis to the page. Otherwise it arranges the graph in rows
-with each variable below its causes.
+with each variable below its causes. **Arrange** puts up to three variables on each line. The drawing
+grows to fit a long chain. After a deletion it keeps its height so that other boxes stay apart.
+Choose **Arrange** to fit the drawing to the remaining variables. **Undo** restores the previous positions
+and height. In crowded graphs, boxes can still hide arrows or effects. Use **Arrows** to reach them.
 
 A graph holds up to 15 variables. Each keeps its ID when you rename or move it. Files refer to variables by
 name. When you reopen a file, the reader assigns new IDs in declaration order, starting at zero.
-An arrow's effect must lie between -2 and 2, inclusive.
+A name cannot contain a line or paragraph separator. An arrow's effect must lie between -2 and 2, inclusive.
 
 Use `beginDrag`, `dragTo` and `finishDrag` to move a variable in one undo step. Positions run from zero at
 the top left to one at the bottom right. `cancel()` drops the preview. Undo and redo also drop any preview
@@ -118,6 +124,12 @@ before restoring the study and selection. Use `hasSameResults` to reuse an analy
 `study-designer-causal-graph` format. A study can have an unfinished question or missing numbers.
 `inputs.problems` lists the fields to fix before analysis. A bad file or invalid graph change raises
 `GraphException` without quoting the input. A failed edit leaves the last study and history intact.
+
+A version 1 file can include an optional `lines` count. Study Designer writes it only when the drawing
+keeps more space than the graph needs. An older reader that rejects unknown fields cannot open such a
+file. To share with that reader, choose **Arrange** before saving. This also moves the boxes.
+On import the count must be a signed 32-bit integer or null. The app raises smaller counts to the minimum for
+the graph and caps larger counts at 15.
 
 The core tests read the [shared file cases](../../test-data/axiotypic-dotnet/study-designer-files.json)
 at the revision in [source.json](../../test-data/axiotypic-dotnet/source.json). They compare the saved
@@ -200,7 +212,8 @@ On a test emulator, use a 320 dp wide screen. With the debug app installed, run 
 The test loads the example by touch, draws the charts and checks the table, accessible labels and both clipboard
 formats. It clears the size, checks that the old results cannot be copied, then enters a new size with the keyboard.
 On the graph it cancels and completes a drag, checks undo and redo, applies both remedies, saves and opens
-a file, checks the clipboard and uses Enter to transfer the tutoring study.
+a file, checks the clipboard and uses Enter to transfer the tutoring study. It also removes an arrow from a
+15-variable chain, taps the effect on a short arrow and drags each end to another variable.
 
 ```shell
 ./gradlew -p samples/study-designer/app installDebugAndroidTest
