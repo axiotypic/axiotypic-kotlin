@@ -9,6 +9,12 @@ import kotlin.test.assertTrue
 class StudyScaleTest {
     private val planner = StudyPlanner()
 
+    @Test
+    fun `the graph accepts decimal commas and exponents but rejects type suffixes`() {
+        assertEquals(1.25e-9, TestFields(spread = "1,25e-9").outcomeSd)
+        assertTrue(TestFields(spread = "1f").outcomeSd.isNaN())
+    }
+
     private fun plan(
         fields: TestFields,
         kind: MeansStudy = StudyDesign.TWO_GROUPS,

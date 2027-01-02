@@ -59,6 +59,9 @@ data class TestFields(
         return value.toDoubleOrNull() ?: Double.NaN
     }
 
+    /** The planner and graph share this value. Unrecognized input gives NaN. */
+    val outcomeSd = spread.number()
+
     private val tails = if (twoSided) 2 else 1
     private val alpha = if (useSigma) tails * sigmaTail(sigma.number()) else level.number()
     private val count = size.trim().toIntOrNull()
@@ -68,7 +71,7 @@ data class TestFields(
             val change = model.words.change
             val unit = model.words.unit
             putAll(model.words.problems())
-            val sd = spread.number()
+            val sd = outcomeSd
             val validSpread = usableSpread(sd) && usableSpread(sd * model.spreadRatio)
             val smallest = model.minimum
             val amount = gain.number()
@@ -114,7 +117,7 @@ data class TestFields(
             PlanInputs(
                 model,
                 gain.number(),
-                spread.number(),
+                outcomeSd,
                 gainSd?.takeIf { gainIsUncertain }?.number(),
                 checkNotNull(count),
                 alpha,

@@ -304,7 +304,12 @@ class PlanTest : Instrumentation() {
     private fun checkGraph() {
         val planner = activity
         val monitor = addMonitor(GraphActivity::class.java.name, null, false)
-        ui { view(R.id.graph).performClick() }
+        ui {
+            // The planner rejects language suffixes. Opening the graph must not interpret 1f as an SD of 1.
+            field("spread").setText("1f")
+            check(field("spread").error != null)
+            view(R.id.graph).performClick()
+        }
         val graph = waitForMonitorWithTimeout(monitor, 15_000) as GraphActivity
         removeMonitor(monitor)
         activity = graph
@@ -424,6 +429,7 @@ class PlanTest : Instrumentation() {
         await("The planner did not receive the graph.") { field("size").text.toString() == "150" }
         waitForPlan()
         ui {
+            check(field("spread").text.toString() == "10") { "An invalid SD must use the graph default." }
             check(field("gain").text.toString() == "2" && field("gainSd").text.toString() == "1")
             check(field("level").text.toString() == "0.025" && !(control("twoSided") as CheckBox).isChecked)
             val notes = descendants(view(R.id.form)).filterIsInstance<TextView>()
