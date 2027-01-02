@@ -16,8 +16,10 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class LatestPlanTest {
+    private fun TestFields.inputs() = MeansInputs(fields = this).inputs()
+
     private val events = LinkedBlockingQueue<() -> Unit>()
-    private val inputs = checkNotNull(PlanForm(gain = "5", gainSd = null).inputs())
+    private val inputs = checkNotNull(TestFields(gain = "5", gainSd = null).inputs())
 
     private fun next() = assertNotNull(events.poll(10, TimeUnit.SECONDS))
 
@@ -40,7 +42,7 @@ class LatestPlanTest {
 
     @Test
     fun `a queued answer cannot replace a later one or be copied after an edit`() {
-        LatestPlan(dispatch = events::add).use { work ->
+        LatestCalculation(events::add, StudyPlanner()::plan).use { work ->
             work.submit(inputs) { fail("Stale answer") }
             val stale = next()
             work.submit(inputs.copy(size = 77)) { assertEquals(77, it.getOrThrow().inputs.size) }
@@ -61,7 +63,7 @@ class LatestPlanTest {
         val started = CountDownLatch(1)
         val interrupted = CountDownLatch(1)
         val planner = StudyPlanner()
-        LatestPlan(events::add) { input ->
+        LatestCalculation<PlanInputs, StudyPlan>(events::add) { input ->
             if (input.size == 64) {
                 started.countDown()
                 try {

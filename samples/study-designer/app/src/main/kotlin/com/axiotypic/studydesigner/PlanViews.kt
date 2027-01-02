@@ -67,7 +67,7 @@ private fun TextView.share(
     gravity = align
 }
 
-internal fun LinearLayout.showSummary(plan: StudyPlan) {
+internal fun LinearLayout.showSummary(plan: StudyPage) {
     removeAllViews()
     val main = row()
     main.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -85,11 +85,11 @@ internal fun LinearLayout.showSummary(plan: StudyPlan) {
     }
 }
 
-internal fun LinearLayout.showDetails(plan: StudyPlan) {
+internal fun LinearLayout.showDetails(plan: StudyPage) {
     removeAllViews()
-    label(context.getString(R.string.power_help), color = muted)
-    if (plan.inputs.gainSd != null) label(context.getString(R.string.assurance_help), color = muted, top = 6)
-    for (chart in plan.charts) {
+    plan.help.forEachIndexed { index, text -> label(text, color = muted, top = if (index == 0) 0 else 6) }
+    val tableAfter = plan.charts.indexOfFirst { it.counts }
+    for ((chartIndex, chart) in plan.charts.withIndex()) {
         label(chart.title, 20, bold = true, top = 24).isAccessibilityHeading = true
         val card =
             LinearLayout(context).apply {
@@ -109,9 +109,11 @@ internal fun LinearLayout.showDetails(plan: StudyPlan) {
         card.addView(PlanChartView(context, chart), LinearLayout.LayoutParams(-1, dp(190)))
         card.label(chart.axis, 13, muted).gravity = Gravity.CENTER
         card.label(chart.description, 15, navy, top = 10)
-        if (chart.counts) showTable(plan.table)
+        if (chartIndex == tableAfter) plan.table?.let { showTable(plan.tableTitle, it) }
     }
-    label(context.getString(R.string.details), 20, bold = true, top = 24).isAccessibilityHeading = true
+    if (tableAfter == -1) plan.table?.let { showTable(plan.tableTitle, it) }
+    if (plan.details.isEmpty()) return
+    label(plan.detailsTitle, 20, bold = true, top = 24).isAccessibilityHeading = true
     for ((name, value) in plan.details) {
         row().apply {
             label(name, top = 10).share(2f, Gravity.START)
@@ -120,8 +122,11 @@ internal fun LinearLayout.showDetails(plan: StudyPlan) {
     }
 }
 
-private fun LinearLayout.showTable(table: Table) {
-    label(context.getString(R.string.table), 20, bold = true, top = 22).isAccessibilityHeading = true
+private fun LinearLayout.showTable(
+    title: String,
+    table: Table,
+) {
+    label(title, 20, bold = true, top = 22).isAccessibilityHeading = true
 
     fun cells(
         values: List<String>,

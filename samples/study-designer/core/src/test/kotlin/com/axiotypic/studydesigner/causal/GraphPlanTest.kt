@@ -59,8 +59,8 @@ class GraphPlanTest {
                     }
                     val form = assertNotNull(transfer)
                     val request = assertNotNull(form.inputs(), form.problems.toString())
-                    val regression = assertNotNull(request.regression)
-                    assertEquals(StudyDesign.REGRESSION, request.design)
+                    val regression = form.regression
+                    assertEquals(StudyDesign.REGRESSION, form.kind)
                     with(expected.getValue("inputs").jsonObject) {
                         assertEquals(text("cause"), regression.cause)
                         assertEquals(text("outcome"), regression.outcome)
@@ -72,9 +72,14 @@ class GraphPlanTest {
                         compare("spread", regression.spread)
                         compare("standardDeviation", request.spread)
                         compare("gain", request.gain)
-                        assertEquals(text("gainIsUncertain").toBoolean(), form.gainIsUncertain)
-                        compare("gainStandardDeviation", form.gainSd?.toDouble())
-                        assertEquals(form.gainSd?.takeIf { uncertain }?.toDouble(), request.gainSd)
+                        assertEquals(text("gainIsUncertain").toBoolean(), form.fields.gainIsUncertain)
+                        compare("gainStandardDeviation", form.fields.gainSd?.toDouble())
+                        assertEquals(
+                            form.fields.gainSd
+                                ?.takeIf { uncertain }
+                                ?.toDouble(),
+                            request.gainSd,
+                        )
                         compare("level", request.level)
                         compare("targetPercent", request.targetPercent)
                         assertEquals(text("people").toInt(), request.size)
@@ -125,7 +130,7 @@ class GraphPlanTest {
     @Test
     fun `the tutoring regression matches the small one and two sided studies in dotnet`() {
         val form = assertNotNull(CausalAnalyst().analyze(tutoringStudy()).toPlan(10.0))
-        val inputs = assertNotNull(form.copy(size = "12").inputs())
+        val inputs = assertNotNull(form.copy(fields = form.fields.copy(size = "12")).inputs())
         val planner = StudyPlanner()
         val one = planner.plan(inputs)
         assertEquals(0.0974730149348409, one.result.power, 1e-9)
@@ -177,8 +182,8 @@ class GraphPlanTest {
         for (effect in listOf(1e-9, -1e-9, 0.0, null)) assertNull(study.copy(effect = effect).toPlan(10.0))
         assertNull(study.copy(current = study.current.copy(spread = 0.0)).toPlan(10.0))
         val tiny = assertNotNull(study.copy(effect = 1.1e-9).toPlan(0.001))
-        assertEquals("10", tiny.spread)
+        assertEquals("10", tiny.fields.spread)
         assertNotNull(tiny.inputs())
-        assertNull(tiny.copy(size = "5").inputs())
+        assertNull(tiny.copy(fields = tiny.fields.copy(size = "5")).inputs())
     }
 }

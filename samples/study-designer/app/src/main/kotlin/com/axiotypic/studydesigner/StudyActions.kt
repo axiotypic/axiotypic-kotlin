@@ -16,29 +16,31 @@ internal const val GRAPH_FILE = "graph"
 internal const val SCORE_SD = "scoreSd"
 internal const val REGRESSION_PLAN = "regression"
 
-internal fun PlanForm.bundle() =
+internal fun RegressionInputs.bundle() =
     Bundle().apply {
-        val model = checkNotNull(regression)
+        val model = regression
         putString("cause", model.cause)
         putString("outcome", model.outcome)
         putStringArrayList("adjusted", ArrayList(model.adjusted))
         putDouble("ratio", model.spread)
         putBoolean("decrease", model.lowersOutcome)
-        putString("gain", gain)
-        putString("sd", spread)
-        putString("gainSd", gainSd)
-        putString("size", size)
-        putString("target", target)
+        putString("gain", fields.gain)
+        putString("sd", fields.spread)
+        putString("gainSd", fields.gainSd)
+        putString("size", fields.size)
+        putString("target", fields.target)
     }
 
 internal fun Bundle.plan() =
-    PlanForm(
-        design = StudyDesign.REGRESSION,
-        gain = checkNotNull(getString("gain")),
-        spread = checkNotNull(getString("sd")),
-        gainSd = getString("gainSd"),
-        size = checkNotNull(getString("size")),
-        target = checkNotNull(getString("target")),
+    RegressionInputs(
+        fields =
+            TestFields(
+                gain = checkNotNull(getString("gain")),
+                spread = checkNotNull(getString("sd")),
+                gainSd = getString("gainSd"),
+                size = checkNotNull(getString("size")),
+                target = checkNotNull(getString("target")),
+            ),
         regression =
             RegressionDesign(
                 checkNotNull(getString("cause")),

@@ -1,7 +1,6 @@
 package com.axiotypic.studydesigner
 
 import com.axiotypic.statistics.AlternativeHypothesis
-import com.axiotypic.statistics.NoncentralStudentT
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sqrt
@@ -91,16 +90,14 @@ private fun StudyPlan.estimates(): Chart {
     val limit = result.criticalEstimate
     val cuts = if (inputs.twoSided) listOf(-limit, limit) else listOf(limit)
 
-    val regression = inputs.test().regressionAt(inputs.size)
+    val test = inputs.test()
 
     fun density(gain: Double): List<Point> {
         val error = result.standardError
-        val t = NoncentralStudentT(result.degreesOfFreedom, gain / error)
-
-        fun densityAt(x: Double) = regression?.density(x, gain) ?: t.density(x)
+        val densityAt = test.density(inputs.size, gain, result)
         // Find the mode and trim each tail where the curve falls below 0.1% of its peak.
         var low = 0.0
-        var high = t.noncentrality
+        var high = gain / error
         if (high != 0.0) {
             repeat(40) {
                 checkCancelled()
@@ -188,7 +185,7 @@ private fun StudyPlan.bySize(): Chart {
         "At ${inputs.countLabel}, power is ${percent(result.power)}.$chance " +
             "The dashed line marks the ${inputs.targetLabel} target." +
             (ceiling?.let { " The dotted line shows the assurance ceiling of ${inputs.ceilingLabel(it)}." } ?: ""),
-        inputs.design.unit,
+        inputs.model.unit,
         lines,
         verticals = listOf(x),
         target = inputs.target,

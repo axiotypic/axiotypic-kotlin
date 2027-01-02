@@ -21,16 +21,18 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
     private var graphFile: String? = null
-    private var transferred: PlanForm? = null
-    private val jobs = LatestPlan(dispatch = { runOnUiThread(it) })
+    private var transferred: RegressionInputs? = null
+    private val jobs = LatestCalculation({ runOnUiThread(it) }, StudyPlanner()::calculate)
     private lateinit var design: Spinner
     private lateinit var uncertain: CheckBox
     private lateinit var twoSided: CheckBox
-    private lateinit var fields: Map<Field, EditText>
+    private lateinit var fields: Map<String, EditText>
     private lateinit var status: TextView
     private lateinit var output: LinearLayout
     private var editing = false
-    private var previous: PlanForm? = null
+    private var previous: StudyInputs? = null
+
+    private val kinds get() = StudyDesign.entries.filter { it.create() != null || it == transferred?.kind }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,8 +54,8 @@ class MainActivity : Activity() {
                 Field.TARGET to findViewById(R.id.target),
             )
         design.adapter =
-            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, StudyDesign.entries.map { it.title })
-        if (savedInstanceState == null) populate(PlanForm())
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, kinds.map { it.title })
+        if (savedInstanceState == null) populate(TestFields())
         design.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(
@@ -86,7 +88,7 @@ class MainActivity : Activity() {
         fields.values.forEach { it.addTextChangedListener(watcher) }
         for (choice in listOf(uncertain, twoSided)) choice.setOnCheckedChangeListener { _, _ -> edit() }
 
-        findViewById<Button>(R.id.example).setOnClickListener { populate(PlanForm(gain = "5")) }
+        findViewById<Button>(R.id.example).setOnClickListener { populate(TestFields(gain = "5")) }
         findViewById<Button>(R.id.graph).setOnClickListener {
             val sd =
                 fields
@@ -135,7 +137,8 @@ class MainActivity : Activity() {
         graphFile = data.getStringExtra(GRAPH_FILE)
         val form = data.getBundleExtra(REGRESSION_PLAN)?.plan() ?: return
         transferred = form
-        populate(form.copy(gainIsUncertain = uncertain.isChecked))
+        design.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, kinds.map { it.title })
+        populate(form.fields.copy(gainIsUncertain = uncertain.isChecked), form.kind)
         findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
         design.requestFocus()
     }
@@ -147,9 +150,12 @@ class MainActivity : Activity() {
         edit()
     }
 
-    private fun populate(form: PlanForm) {
+    private fun populate(
+        form: TestFields,
+        kind: StudyKind = StudyDesign.TWO_GROUPS,
+    ) {
         editing = true
-        design.setSelection(form.design.ordinal)
+        design.setSelection(kinds.indexOf(kind))
         uncertain.isChecked = form.gainIsUncertain
         twoSided.isChecked = form.twoSided
         fields.getValue(Field.GAIN).setText(form.gain)
@@ -165,11 +171,10 @@ class MainActivity : Activity() {
     private fun edit() {
         if (editing) return
 
-        fun value(field: Field) = fields.getValue(field).text.toString()
-        val kind = StudyDesign.entries[design.selectedItemPosition]
-        val form =
-            PlanForm(
-                kind,
+        fun value(field: String) = fields.getValue(field).text.toString()
+        val kind = kinds[design.selectedItemPosition]
+        val values =
+            TestFields(
                 value(Field.GAIN),
                 value(Field.SPREAD),
                 value(Field.GAIN_SD).takeIf { uncertain.isChecked },
@@ -177,31 +182,38 @@ class MainActivity : Activity() {
                 value(Field.LEVEL),
                 value(Field.TARGET),
                 twoSided.isChecked,
-                transferred?.regression.takeIf { kind == StudyDesign.REGRESSION },
             )
+        val form =
+            if (kind is MeansStudy) {
+                MeansInputs(
+                    kind,
+                    values,
+                )
+            } else {
+                checkNotNull(transferred).copy(fields = values)
+            }
         if (form == previous) return
         previous = form
         findViewById<TextView>(R.id.regression).apply {
             visibility = if (kind == StudyDesign.REGRESSION) View.VISIBLE else View.GONE
-            text = form.regression?.description ?: getString(R.string.regression_help)
+            text = transferred?.regression?.description
         }
-        findViewById<TextView>(R.id.size_label).text = kind.unit
-        findViewById<TextView>(R.id.spread_label).text = kind.spreadLabel
+        findViewById<TextView>(R.id.size_label).text = (kind as? MeansStudy)?.unit ?: "People"
+        findViewById<TextView>(R.id.spread_label).text = (kind as? MeansStudy)?.spreadLabel ?: "SD of scores"
         findViewById<View>(R.id.gain_sd_group).visibility = if (uncertain.isChecked) View.VISIBLE else View.GONE
         output.visibility = View.GONE
         status.visibility = View.VISIBLE
         for ((field, input) in fields) {
-            input.error = form.problems[field].takeUnless { field == Field.GAIN && form.gain.isEmpty() }
+            input.error = form.problems[field].takeUnless { field == Field.GAIN && values.gain.isEmpty() }
         }
-        val inputs = form.inputs()
-        if (inputs == null) {
+        if (form.problems.isNotEmpty()) {
             jobs.cancel()
             status.text = form.problems.values.joinToString("\n")
             return
         }
         status.setText(R.string.calculating)
         val start = SystemClock.elapsedRealtime()
-        jobs.submit(inputs) { result ->
+        jobs.submit(form) { result ->
             val plan = result.getOrNull()
             if (plan == null) {
                 status.setText(R.string.failure)
@@ -212,7 +224,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showResults(plan: StudyPlan) {
+    private fun showResults(plan: StudyPage) {
         status.text = plan.notice
         status.visibility = if (plan.notice == null) View.GONE else View.VISIBLE
         findViewById<LinearLayout>(R.id.summary).showSummary(plan)
