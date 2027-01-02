@@ -30,7 +30,12 @@
     {
       "commit": "8cbc46492b19fc04d21d8d33a9a201b4f962f6007ea553d3436386d09a266a90",
       "files": [
-        "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-files.json",
+        "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-files.json"
+      ]
+    },
+    {
+      "commit": "e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08",
+      "files": [
         "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-graphs.json"
       ]
     },

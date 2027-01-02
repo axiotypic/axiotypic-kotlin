@@ -26,7 +26,10 @@ data class RegressionDesign(
     }
 }
 
-fun CausalAnalysis.toPlan(scoreSd: Double?): PlanForm? {
+fun CausalAnalysis.toPlan(
+    scoreSd: Double?,
+    gainIsUncertain: Boolean = true,
+): PlanForm? {
     val change = effect ?: return null
     val spread = current.spread ?: return null
     if (!current.isValid || !spread.isFinite() || spread <= 0 || !change.isFinite() || abs(change) <= SMALLEST_EFFECT) {
@@ -44,6 +47,7 @@ fun CausalAnalysis.toPlan(scoreSd: Double?): PlanForm? {
     return PlanForm(
         design = StudyDesign.REGRESSION,
         gain = entered(gain),
+        gainIsUncertain = gainIsUncertain,
         spread = entered(points),
         gainSd = entered(maxOf(SMALLEST_EFFECT, amount(gain / 2))),
         size = entered(checkNotNull(inputs.people)),

@@ -25,13 +25,29 @@ class CausalAnalystTest {
         )
 
     @Test
+    fun `random assignment preserves cancellation between direct and indirect effects`() {
+        val editor = GraphEditor(study("U [latent] U -> T U -> Y U -> M T -> M M -> Y T -> Y"))
+        editor.setEffect(2, 0, 0.4)
+        editor.setEffect(2, 1, 0.4)
+        editor.setEffect(2, 3, 0.3)
+        editor.setEffect(0, 3, 0.3)
+        editor.setEffect(3, 1, 0.3)
+        editor.setEffect(0, 1, -0.09)
+        val remedy = analyst.analyze(editor.inputs).remedies.single { it.isRandom }
+        val random = analyst.analyze(remedy.inputs)
+        assertEquals(0.0, assertNotNull(remedy.choice.coefficient), 1e-15)
+        assertNull(remedy.choice.peopleNeeded)
+        assertEquals(0.0, assertNotNull(random.effect), 1e-15)
+        assertNull(random.toPlan(10.0))
+    }
+
+    @Test
     fun `the regression test uses the residual spread and degrees of freedom`() {
         val plan = RegressionTestPlan(Regression(0.2, 0.7969435661444588), 2)
-        val (test, size) = plan.at(150)
-        val result = test.result(size, 0.2)
+        val result = plan.at(150).result(0.2)
         assertEquals(146.0, result.degreesOfFreedom)
         assertEquals(0.7969435661444588 / sqrt(145.0), result.standardError, 1e-12)
-        assertEquals(0.8513043590, result.power, 1e-9)
+        assertEquals(0.8511812559, result.power, 1e-9)
         assertEquals(132, plan.findSize(0.8))
         assertTrue(plan.power(131) < 0.8 && plan.power(132) >= 0.8)
         assertFailsWith<IllegalArgumentException> { plan.power(5) }
@@ -40,6 +56,15 @@ class CausalAnalystTest {
         val limit = small.power(100_000)
         assertEquals(100_000, small.findSize(limit))
         assertNull(small.findSize(limit + 1e-8))
+    }
+
+    @Test
+    fun `small studies can have little variation in the cause`() {
+        val editor = GraphEditor(direct(0.8))
+        editor.setPlan(20.0, 99.9)
+        val choice = analyst.analyze(editor.inputs).current
+        assertEquals(0.9958459023509348, assertNotNull(choice.power), 1e-9)
+        assertEquals(24, choice.peopleNeeded)
     }
 
     @Test
@@ -180,13 +205,14 @@ class CausalAnalystTest {
         )
         // Removing the negative cross term raises the score variance from 1 to 1.064.
         assertEquals(
-            0.116335,
+            0.12 / sqrt(1.064),
             random.inputs.graph
                 .arrow(3, 5)
                 .effect,
-        ) // 0.12 / sqrt(1.064), to six decimals
-        assertEquals(168, random.choice.peopleNeeded)
-        assertEquals(0.7545383097220896, assertNotNull(random.choice.power), 1e-5)
+            1e-15,
+        )
+        assertEquals(167, random.choice.peopleNeeded)
+        assertEquals(0.7561985276756911, assertNotNull(random.choice.power), 1e-9)
     }
 
     private fun sixPaths(): CausalGraph {

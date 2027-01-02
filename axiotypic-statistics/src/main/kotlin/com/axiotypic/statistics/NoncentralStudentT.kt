@@ -2,6 +2,7 @@ package com.axiotypic.statistics
 
 import org.apache.commons.statistics.distribution.ChiSquaredDistribution
 import org.apache.commons.statistics.distribution.NormalDistribution
+import org.apache.commons.statistics.distribution.TDistribution
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -39,6 +40,17 @@ public class NoncentralStudentT(
     // The density of ln(S) at its peak, where S = 1.
     private val center = sqrt(degreesOfFreedom / PI) * exp(-stirlingError(degreesOfFreedom / 2))
     private val chiSquared = ChiSquaredDistribution.of(degreesOfFreedom)
+
+    // Regression planning averages many central t tails. Use the direct calculation where the
+    // probability cannot underflow. Keep the scaled integral for extreme tails and low degrees.
+    private val central =
+        if (noncentrality == 0.0 &&
+            degreesOfFreedom >= 2
+        ) {
+            TDistribution.of(degreesOfFreedom)
+        } else {
+            null
+        }
 
     /** The probability density at [x]. */
     public fun density(x: Double): Double =
@@ -79,6 +91,9 @@ public class NoncentralStudentT(
         val right = if (x < 0) !upper else upper
         if (x.isInfinite()) return if (right) 0.0 else 1.0
         if (x == 0.0) return normal.survivalProbability(if (upper) -noncentrality else noncentrality)
+        if (central != null && abs(x) <= 37) {
+            return if (upper) central.survivalProbability(x) else central.cumulativeProbability(x)
+        }
         return tail(abs(x), shift(x), right) / WHOLE
     }
 

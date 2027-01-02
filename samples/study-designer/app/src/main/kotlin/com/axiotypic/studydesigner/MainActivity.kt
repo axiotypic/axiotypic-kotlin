@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         graphFile = data.getStringExtra(GRAPH_FILE)
         val form = data.getBundleExtra(REGRESSION_PLAN)?.plan() ?: return
         transferred = form
-        populate(form)
+        populate(form.copy(gainIsUncertain = uncertain.isChecked))
         findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
         design.requestFocus()
     }
@@ -150,7 +150,7 @@ class MainActivity : Activity() {
     private fun populate(form: PlanForm) {
         editing = true
         design.setSelection(form.design.ordinal)
-        uncertain.isChecked = form.gainSd != null
+        uncertain.isChecked = form.gainIsUncertain
         twoSided.isChecked = form.twoSided
         fields.getValue(Field.GAIN).setText(form.gain)
         fields.getValue(Field.SIZE).setText(form.size)

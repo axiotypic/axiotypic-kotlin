@@ -1,7 +1,6 @@
 package com.axiotypic.studydesigner
 
 import com.axiotypic.statistics.NormalEffects
-import com.axiotypic.statistics.PlannedTTestResult
 import java.util.concurrent.CancellationException
 import kotlin.math.floor
 import kotlin.math.log10
@@ -21,7 +20,7 @@ internal data class SizePoint(
 
 class StudyPlan internal constructor(
     val inputs: PlanInputs,
-    internal val result: PlannedTTestResult,
+    internal val result: StudyResult,
     internal val assurance: Double?,
     internal val sizes: Targets,
     internal val smallestGain: Double,
