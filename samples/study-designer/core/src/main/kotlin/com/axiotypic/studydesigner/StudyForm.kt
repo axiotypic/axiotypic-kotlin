@@ -123,6 +123,8 @@ internal fun TestFields.form(
                     FormField(Field.LEVEL, "Significance level", FieldType.SCIENTIFIC)
                 }
             add(FormRow(listOf(significance, FormField(Field.TARGET, "Target (%)"))))
+            add(FormField(Field.MINIMUM, "Smallest $change that matters (${words.unit})", FieldType.SCIENTIFIC))
+            add(FormField(Field.WIDTH, "Maximum interval width (${words.unit})", FieldType.SCIENTIFIC))
             if (useSigma) {
                 add(
                     FormNote(
@@ -156,12 +158,20 @@ internal fun TestFields.form(
             Field.USE_SIGMA to useSigma.toString(),
             Field.SIGMA to sigma,
             Field.TARGET to target,
+            Field.MINIMUM to gainThatMatters,
+            Field.WIDTH to narrowWidth,
             Field.OUTCOME to words.outcome,
             Field.UNIT to words.unit,
             Field.COUNTED to words.counted,
             Field.DECREASE to words.decrease.toString(),
         ),
-        if (gainIsUncertain) emptySet() else setOf(Field.GAIN_SD),
+        buildSet {
+            if (!gainIsUncertain) {
+                add(Field.GAIN_SD)
+                add(Field.MINIMUM)
+            }
+            if (!twoSided) add(Field.WIDTH)
+        },
     ) { key, text ->
         val changed =
             when (key) {
@@ -175,6 +185,8 @@ internal fun TestFields.form(
                 Field.USE_SIGMA -> copy(useSigma = text.toBooleanStrict())
                 Field.SIGMA -> copy(sigma = text)
                 Field.TARGET -> copy(target = text)
+                Field.MINIMUM -> copy(gainThatMatters = text)
+                Field.WIDTH -> copy(narrowWidth = text)
                 Field.OUTCOME -> copy(words = words.copy(outcome = text))
                 Field.UNIT -> copy(words = words.copy(unit = text))
                 Field.COUNTED -> copy(words = words.copy(counted = text))

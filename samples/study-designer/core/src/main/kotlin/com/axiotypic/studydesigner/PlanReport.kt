@@ -72,6 +72,20 @@ internal fun PlanInputs.ceilingLabel(ceiling: Double): String {
     }
 }
 
+internal val PlanInputs.minimumLabel get() =
+    if (gainThatMatters == 0.0) "zero" else "${measurement(gainThatMatters)} ${words.unit}"
+
+internal val PlanInputs.assuranceHelp get() =
+    if (gainThatMatters == 0.0) {
+        "Assurance is the chance of finding a real ${words.change}, averaged over the plausible ${words.change}s."
+    } else {
+        "Assurance counts a significant ${words.change} only if the true ${words.change} is at least $minimumLabel. " +
+            "The test still compares the ${words.change} with zero."
+    }
+
+internal val PlanInputs.intervalHelp get() =
+    "A narrow ${percent(1 - level)} confidence interval is at most ${measurement(narrowWidth)} ${words.unit} wide."
+
 private fun StudySize.describe() =
     when (status) {
         PlannedSizeStatus.FOUND -> count(checkNotNull(size))
@@ -86,7 +100,7 @@ internal fun StudyPlan.sizeNotice(): String? {
     return when {
         success?.status == PlannedSizeStatus.OUT_OF_REACH -> {
             "No size can reach $target assurance. The ceiling is ${inputs.ceilingLabel(success.ceiling)} because " +
-                "${percent(1 - success.ceiling)} of the plausible ${inputs.words.change}s are below zero."
+                "${percent(shareTooSmall)} of the plausible ${inputs.words.change}s are below ${inputs.minimumLabel}."
         }
 
         success?.status == PlannedSizeStatus.LARGEST_SIZE_TOO_SMALL -> {
@@ -107,12 +121,17 @@ internal fun StudyPlan.sizeNotice(): String? {
 }
 
 internal fun StudyPlan.sizeTable(): Table {
-    val headings = listOfNotNull(inputs.model.unit, "Power", assurance?.let { "Assurance" })
-    val selected = SizePoint(inputs.size, result.power, assurance)
+    val headings = listOfNotNull(inputs.model.unit, "Power", assurance?.let { "Assurance" }, narrow?.let { "Narrow" })
+    val selected = SizePoint(inputs.size, result.power, assurance, narrow)
     val sampled = curve.filterIndexed { i, _ -> i % maxOf(1, curve.size / 10) == 0 }
     val rows =
         (sampled + selected + curve.last()).distinctBy { it.size }.sortedBy { it.size }.map {
-            listOfNotNull(count(it.size), inputs.model.displayPower(it.power), it.assurance?.let(::percent))
+            listOfNotNull(
+                count(it.size),
+                inputs.model.displayPower(it.power),
+                it.assurance?.let(::percent),
+                it.narrow?.let(::percent),
+            )
         }
     return Table(headings, rows)
 }
@@ -123,6 +142,7 @@ internal fun StudyPlan.targetRows(): List<Pair<String, String>> =
         val target = inputs.targetLabel
         add("Size for $target power ($unit)" to sizes.power.describe())
         sizes.assurance?.let { add("Size for $target assurance ($unit)" to it.describe()) }
+        sizes.precision?.let { add("Size for $target narrow intervals ($unit)" to it.describe()) }
         if (assurance == null) {
             add("Smallest ${inputs.words.change} for $target power" to "${rounded(smallestGain)} ${inputs.words.unit}")
         }
@@ -134,7 +154,6 @@ internal fun StudyPlan.detailRows(): List<Pair<String, String>> =
         add("${words.heading} cutoff at the planned SD (${words.unit})" to rounded(result.criticalEstimate))
         add("Standard error" to rounded(result.standardError))
         add("Degrees of freedom" to count(result.degreesOfFreedom.toInt()))
-        add("Wrong sign among significant results" to percent(result.wrongSignRate))
         val factor = result.exaggeration
         val text = if (factor.isFinite()) String.format(Locale.US, "%.2f×", factor) else "Unbounded"
         add("Average exaggeration of significant estimates" to text)
@@ -191,12 +210,14 @@ internal class ReportWriter {
 }
 
 internal fun PlanInputs.assumptions() =
-    listOf(
+    listOfNotNull(
         "Design" to model.kind.title,
         model.unit to count(size),
         words.amount("Expected ${words.change}") to measurement(gain),
         model.spreadLabel to measurement(spread),
         "SD of plausible ${words.change}s" to (gainSd?.let(::measurement) ?: "Fixed ${words.change}"),
+        gainSd?.let { "Smallest ${words.change} that matters (${words.unit})" to measurement(gainThatMatters) },
+        if (twoSided) "Maximum interval width (${words.unit})" to measurement(narrowWidth) else null,
         "Claim" to
             if (twoSided) {
                 "${words.heading} or ${words.opposite} (two-sided)"

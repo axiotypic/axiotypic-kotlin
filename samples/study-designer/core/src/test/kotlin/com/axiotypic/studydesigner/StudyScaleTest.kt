@@ -93,6 +93,6 @@ class StudyScaleTest {
         assertEquals(setOf(Field.LEVEL), problems(fields.copy(level = "1e-13")))
         assertEquals(setOf(Field.SIGMA), problems(fields.copy(useSigma = true, sigma = "8")))
         assertEquals(setOf(Field.SIGMA), problems(fields.copy(useSigma = true, sigma = "0.5", twoSided = true)))
-        assertTrue(plan(fields.copy(twoSided = true, level = "2e-12")).charts.size == 4)
+        assertTrue(plan(fields.copy(twoSided = true, level = "2e-12")).charts.size == 5)
     }
 }

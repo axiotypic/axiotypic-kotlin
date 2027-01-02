@@ -85,7 +85,18 @@ private class MeansTest(
     override fun assurance(
         size: Int,
         effects: NormalEffects,
-    ) = test.assurance(size, effects)
+        minimumEffect: Double,
+    ) = test.assurance(size, effects, minimumEffect)
+
+    override fun probabilityOfWidth(
+        size: Int,
+        width: Double,
+    ) = test.probabilityOfWidth(size, width)
+
+    override fun findSizeForWidth(
+        target: Double,
+        width: Double,
+    ) = StudySize(test.findSizeForWidth(target, width))
 
     override fun findEffect(
         size: Int,
@@ -100,7 +111,8 @@ private class MeansTest(
     override fun findSize(
         target: Double,
         effects: NormalEffects,
-    ) = StudySize(test.findSize(target, effects))
+        minimumEffect: Double,
+    ) = StudySize(test.findSize(target, effects, minimumEffect))
 }
 
 private fun PlanInputs.meansCode(design: TTestDesign) =
@@ -127,8 +139,14 @@ private fun PlanInputs.meansCode(design: TTestDesign) =
             appendLine("    println(test.findEffect(size, target))")
         } else {
             appendLine("    val effects = NormalEffects($change, $gainSd)")
-            appendLine("    println(test.assurance(size, effects))")
-            appendLine("    println(test.findSize(target, effects))")
+            appendLine("    val minimumEffect = $gainThatMatters")
+            appendLine("    println(test.assurance(size, effects, minimumEffect))")
+            appendLine("    println(test.findSize(target, effects, minimumEffect))")
+        }
+        if (twoSided) {
+            appendLine("    val width = $narrowWidth")
+            appendLine("    println(test.probabilityOfWidth(size, width))")
+            appendLine("    println(test.findSizeForWidth(target, width))")
         }
         appendLine("}")
     }

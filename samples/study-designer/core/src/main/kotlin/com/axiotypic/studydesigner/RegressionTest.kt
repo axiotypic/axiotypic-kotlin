@@ -161,12 +161,15 @@ internal class RegressionTest(
         return high
     }
 
-    // Integrate over positive gains in standard normal units. Beyond nine SDs the omitted mass
+    // Integrate over qualifying gains in standard normal units. Beyond nine SDs the omitted mass
     // is below 3e-19. Split around the cutoff so a narrow rise in power cannot fall between nodes.
-    fun assurance(effects: NormalEffects): Double {
+    fun assurance(
+        effects: NormalEffects,
+        minimumEffect: Double = 0.0,
+    ): Double {
         val sd = effects.standardDeviation
         val mean = effects.mean
-        var start = maxOf(-9.0, -mean / sd)
+        var start = maxOf(-9.0, (minimumEffect - mean) / sd)
         var area = 0.0
 
         fun integrateTo(end: Double) {
@@ -183,7 +186,7 @@ internal class RegressionTest(
             integrateTo(minOf(9.0, ((limit + distance) * error - mean) / sd))
         }
         integrateTo(9.0)
-        return minOf(1 - effects.probabilityBelowZero, area / sqrt(2 * PI))
+        return minOf(effects.probabilityAbove(minimumEffect), area / sqrt(2 * PI))
     }
 }
 

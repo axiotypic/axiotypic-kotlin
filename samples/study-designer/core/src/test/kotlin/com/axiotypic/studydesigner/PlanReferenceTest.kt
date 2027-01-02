@@ -6,6 +6,7 @@ import com.axiotypic.studydesigner.causal.CausalAnalyst
 import com.axiotypic.studydesigner.causal.GraphEditor
 import com.axiotypic.studydesigner.causal.GraphFile
 import com.axiotypic.studydesigner.causal.GraphPage
+import com.axiotypic.studydesigner.causal.RegressionDesign
 import com.axiotypic.studydesigner.causal.toPlan
 import com.axiotypic.studydesigner.causal.tutoringStudy
 import kotlinx.serialization.json.Json
@@ -61,6 +62,9 @@ class PlanReferenceTest {
         draft = draft.edit(Field.SPREAD, amount("standardDeviation"))
         draft = draft.edit(UNCERTAIN, (sd != JsonNull).toString())
         if (sd != JsonNull) draft = draft.edit(Field.GAIN_SD, amount("gainStandardDeviation"))
+        for ((key, name) in listOf(Field.MINIMUM to "gainThatMatters", Field.WIDTH to "narrowWidth")) {
+            if (name in inputs && inputs[name] != JsonNull) draft = draft.edit(key, amount(name))
+        }
         draft = draft.edit(Field.SIZE, inputs.text("size"))
         draft = draft.edit(Field.LEVEL, inputs.text("level"))
         draft = draft.edit(Field.TARGET, inputs.text("targetPercent"))
@@ -126,7 +130,12 @@ class PlanReferenceTest {
                 }
                 compare("probabilityOfSuccess", plan.assurance)
                 compare("smallestGain", plan.smallestGain)
-                compare("shareBelowZero", plan.sizes.assurance?.let { 1 - it.ceiling } ?: 0.0)
+                val share = if ("shareTooSmall" in expected) "shareTooSmall" else "shareBelowZero"
+                compare(share, plan.shareTooSmall)
+                if ("probabilityOfNarrowInterval" in expected) {
+                    compare("probabilityOfNarrowInterval", plan.narrow)
+                    size("sizeForNarrowInterval", plan.sizes.precision)
+                }
                 compare(
                     "powerWithLargerSpread",
                     plan.charts
@@ -166,6 +175,10 @@ class PlanReferenceTest {
                 assertEquals(original.result.power, scaled.result.power, 1e-12)
                 assertEquals(original.sizes.power.size, scaled.sizes.power.size)
                 assertEquals(original.sizes.assurance?.size, scaled.sizes.assurance?.size)
+                if ("narrowWidth" in case.getValue("inputs").jsonObject) {
+                    assertEquals(original.sizes.precision?.size, scaled.sizes.precision?.size)
+                    original.narrow?.let { assertEquals(it, assertNotNull(scaled.narrow), 1e-12) }
+                }
                 assertEquals(original.smallestGain, scaled.smallestGain * 1e10, 1e-9)
                 original.assurance?.let { assertEquals(it, assertNotNull(scaled.assurance), 1e-12) }
             }
@@ -233,12 +246,32 @@ class PlanReferenceTest {
                 fields = form.fields.copy(words = named.inputs.words, useSigma = true, sigma = "5"),
             )
         val lowerPlan = StudyPlanner().calculate(lowered)
+        // .NET #2602: the planner gave 65 while the generated program gave 64.
+        val boundary =
+            PlanForm(
+                StudyDesign.REGRESSION,
+                "5",
+                "10",
+                "3",
+                "64",
+                "0.05",
+                "80",
+                true,
+                RegressionDesign("T", "Y", emptyList(), 1.0, false),
+                gainThatMatters = "2",
+                narrowWidth = "5.60506",
+            )
+        val slope = planner.plan(assertNotNull(boundary.inputs()))
+        assertEquals(0.7999988747338608, assertNotNull(slope.narrow), 1e-9)
+        assertEquals(65, slope.sizes.precision?.size)
+        assertTrue("Size for 80% narrow intervals (people) | 65" in slope.report.markdown)
         val samples =
             listOf(
                 precision.code to "Reading: 1.96\nSpelling: 3.92",
                 graph.code() to report.markdown,
                 regression.code to regression.report.markdown,
                 lowerPlan.code to lowerPlan.report.markdown,
+                slope.code to slope.report.markdown,
                 frontDoor.code() to frontDoor.report().markdown,
             )
         val files =
@@ -295,7 +328,15 @@ class PlanReferenceTest {
                         test.result(input.size, input.gain),
                         test.findSize(input.target, input.gain),
                         plan.assurance ?: plan.smallestGain,
-                        input.gainSd?.let { test.findSize(input.target, NormalEffects(input.gain, it)) },
+                        input.gainSd?.let {
+                            test.findSize(
+                                input.target,
+                                NormalEffects(input.gain, it),
+                                input.gainThatMatters,
+                            )
+                        },
+                        plan.narrow,
+                        plan.narrow?.let { test.findSizeForWidth(input.target, input.narrowWidth) },
                     ).map { it.toString() }
                 assertEquals(expected, run(i).lines(), cases.getOrNull(i)?.text("name") ?: input.toString())
             }

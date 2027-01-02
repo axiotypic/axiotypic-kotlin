@@ -42,6 +42,23 @@ For a decrease of 5 nm, enter 5. The charts and code measure change in the chose
 positive value means a decrease in this example. Changing the unit label does not convert the numbers.
 A regression uses the direction of the effect in the graph.
 
+## Plan for a meaningful change and a narrow interval
+
+Load the example. Set **Smallest gain that matters** to 2 points. The study now succeeds only if the true
+gain is at least 2 points and the test finds a significant gain. The test still compares the gain with zero.
+For 80% assurance you need 189 per group. A target of 85% is out of reach because only 84.1% of plausible
+gains reach 2 points. Enter zero to count every positive gain. A fixed gain hides this field.
+
+Choose **Test for a gain or loss**, enter 0.05 for the significance level and set **Maximum interval width**
+to 7 points. With 64 per group, 52.0% of studies give a 95% confidence interval at most 7 points wide,
+from one end to the other. With 71 the chance is 82.8%. On **Precision by size**, the solid dot marks the
+planned size. The ring marks the first size that reaches the target.
+
+**Wrong direction** counts the share of significant results that point the other way at the expected gain.
+For example, with a gain of 2 points and 20 per group, 5.3% of significant results show a loss.
+Only two-sided tests show this share and the interval width. Both goals also work for a regression
+from the graph. The calculation allows the predictor to vary between studies.
+
 ## Plan on another scale
 
 A new study leaves both SD fields empty. **Use example** fills them with 10 and 3.

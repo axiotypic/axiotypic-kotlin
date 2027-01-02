@@ -105,7 +105,7 @@ class PlanTest : Instrumentation() {
             val editors = descendants(view(R.id.form)).filter { it is EditText || it is CheckBox }
             val order =
                 listOf("gain", "size", "uncertain", "spread", "gainSd", "twoSided", "useSigma", "level", "target") +
-                    listOf("outcome", "unit", "counted", "decrease")
+                    listOf("gainThatMatters", "narrowWidth", "outcome", "unit", "counted", "decrease")
             check(editors.map { it.tag }.toList() == order)
             for (editor in editors.filterIsInstance<EditText>()) {
                 check(label(editor.tag as String).labelFor == editor.id)
@@ -137,6 +137,7 @@ class PlanTest : Instrumentation() {
             }
         check("| 64 | 80.1% | 66.7% |" in checkNotNull(report.text).toString())
         check("<td>66.7%</td>" in checkNotNull(report.htmlText))
+        checkGoals()
         checkScale()
         checkWords()
         val size = ui { field("size") }
@@ -158,11 +159,37 @@ class PlanTest : Instrumentation() {
             check(field("size").text.toString() == "40") { "Typed 40, got ${field("size").text}." }
             check(label("size").text == "Pairs")
             check(!control("gainSd").isShown)
-            checkCharts(3)
+            check(!control("gainThatMatters").isShown && control("narrowWidth").isShown)
+            checkCharts(4)
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
             check(labels.any { it.contains("Smallest gain") })
             check(labels.none { it == "Assurance" })
         }
+    }
+
+    private fun checkGoals() {
+        ui {
+            check(!control("narrowWidth").isShown)
+            field("gainThatMatters").setText("2")
+            control("twoSided").performClick()
+            field("level").setText("0.05")
+            field("narrowWidth").setText("7")
+        }
+        waitForPlan()
+        ui {
+            val labels =
+                descendants(
+                    view(R.id.summary),
+                ).filterIsInstance<TextView>().map { it.text.toString() }.toList()
+            check(labels.containsAll(listOf("189", "71", "52.0%", "Wrong direction")))
+            checkCharts(5)
+            field("narrowWidth").setText("0")
+            check(!view(R.id.output).isShown && field("narrowWidth").error != null)
+            control("twoSided").performClick()
+            check(!control("narrowWidth").isShown)
+            view(R.id.example).performClick()
+        }
+        waitForPlan()
     }
 
     private fun checkScale() {
@@ -177,7 +204,7 @@ class PlanTest : Instrumentation() {
         waitForPlan()
         ui {
             check(descendants(view(R.id.summary)).filterIsInstance<TextView>().any { it.text == "80.0%" })
-            checkCharts(3)
+            checkCharts(4)
             (view(R.id.design) as Spinner).setSelection(2)
         }
         await("The one-group form did not appear.") { label("size").text == "People" }

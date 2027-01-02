@@ -2,6 +2,7 @@ package com.axiotypic.studydesigner
 
 import com.axiotypic.statistics.AlternativeHypothesis
 import com.axiotypic.statistics.NormalEffects
+import com.axiotypic.statistics.PlannedRegressionInterval
 import com.axiotypic.statistics.PlannedSizeStatus
 import com.axiotypic.studydesigner.causal.RegressionDesign
 import com.axiotypic.studydesigner.causal.firstSize
@@ -51,6 +52,8 @@ fun PlanForm(
     regression: RegressionDesign,
     words: StudyWords = StudyWords(),
     sigma: String? = null,
+    gainThatMatters: String = "0",
+    narrowWidth: String = "7",
 ) = design.open(
     regression,
     TestFields(
@@ -64,6 +67,8 @@ fun PlanForm(
         words = words,
         useSigma = sigma != null,
         sigma = sigma.orEmpty(),
+        gainThatMatters = gainThatMatters,
+        narrowWidth = narrowWidth,
     ),
 )
 
@@ -135,7 +140,20 @@ private class CoefficientTest(
     override fun assurance(
         size: Int,
         effects: NormalEffects,
-    ) = at(size).assurance(effects)
+        minimumEffect: Double,
+    ) = at(size).assurance(effects, minimumEffect)
+
+    private val interval = PlannedRegressionInterval(sd, adjusted, level)
+
+    override fun probabilityOfWidth(
+        size: Int,
+        width: Double,
+    ) = interval.probabilityOfWidth(size, width)
+
+    override fun findSizeForWidth(
+        target: Double,
+        width: Double,
+    ) = StudySize(interval.findSizeForWidth(target, width))
 
     override fun findEffect(
         size: Int,
@@ -150,7 +168,8 @@ private class CoefficientTest(
     override fun findSize(
         target: Double,
         effects: NormalEffects,
-    ) = search(target, 1 - effects.probabilityBelowZero) { assurance(it, effects) }
+        minimumEffect: Double,
+    ) = search(target, effects.probabilityAbove(minimumEffect)) { assurance(it, effects, minimumEffect) }
 
     private fun search(
         target: Double,
@@ -199,6 +218,8 @@ private fun PlanInputs.regressionCode(model: RegressionDesign): String =
             val names = listOf(words.outcome, words.unit, words.counted).joinToString { it.literal() }
             appendLine("        StudyWords($names, decrease = ${words.decrease}),")
         }
+        if (gainSd != null) appendLine("        gainThatMatters = \"$gainThatMatters\",")
+        if (twoSided) appendLine("        narrowWidth = \"$narrowWidth\",")
         if (sigma != null) appendLine("        sigma = \"$sigma\",")
         appendLine("    )")
         appendLine("    val plan = StudyPlanner().plan(checkNotNull(form.inputs()))")

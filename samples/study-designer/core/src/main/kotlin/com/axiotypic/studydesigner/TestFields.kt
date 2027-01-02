@@ -36,6 +36,8 @@ object Field {
     const val SIGMA = "sigma"
     const val LEVEL = "level"
     const val TARGET = "target"
+    const val MINIMUM = "gainThatMatters"
+    const val WIDTH = "narrowWidth"
 }
 
 /** Keep incomplete edits separate from the numbers that can be used in a calculation. */
@@ -51,6 +53,8 @@ data class TestFields(
     val words: StudyWords = StudyWords(),
     val useSigma: Boolean = false,
     val sigma: String = "",
+    val gainThatMatters: String = "0",
+    val narrowWidth: String = "7",
 ) {
     private fun String.number(): Double {
         val value = trim().replace(',', '.')
@@ -62,6 +66,8 @@ data class TestFields(
     /** The planner and graph share this value. Unrecognized input gives NaN. */
     val outcomeSd = spread.number()
 
+    private val minimum = if (gainIsUncertain) gainThatMatters.number() else 0.0
+    private val width = if (twoSided) narrowWidth.number() else null
     private val tails = if (twoSided) 2 else 1
     private val alpha = if (useSigma) tails * sigmaTail(sigma.number()) else level.number()
     private val count = size.trim().toIntOrNull()
@@ -106,6 +112,12 @@ data class TestFields(
                     put(Field.LEVEL, "Enter a significance level of at least $minimum and below 0.5.")
                 }
             }
+            if (!minimum.isFinite() || minimum < 0) {
+                put(Field.MINIMUM, "Enter the smallest $change that matters in $unit. Use zero to count every $change.")
+            }
+            if (width != null && (!width.isFinite() || width <= 0)) {
+                put(Field.WIDTH, "Enter a positive interval width in $unit.")
+            }
             val percent = target.number()
             if (!(percent > 0 && percent <= 99.9) || percent / 100 <= alpha) {
                 put(Field.TARGET, "Enter a target above the significance level in percent, up to 99.9%.")
@@ -124,6 +136,8 @@ data class TestFields(
                 target.number(),
                 twoSided,
                 if (useSigma) sigma.number() else null,
+                minimum,
+                width ?: 7.0,
             )
         } else {
             null
@@ -141,6 +155,8 @@ data class PlanInputs internal constructor(
     val targetPercent: Double,
     val twoSided: Boolean,
     val sigma: Double? = null,
+    val gainThatMatters: Double = 0.0,
+    val narrowWidth: Double = 7.0,
 ) {
     internal val words get() = model.words
     internal val target get() = targetPercent / 100

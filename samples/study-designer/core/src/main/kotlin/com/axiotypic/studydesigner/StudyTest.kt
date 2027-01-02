@@ -45,7 +45,18 @@ internal interface StudyTest {
     fun assurance(
         size: Int,
         effects: NormalEffects,
+        minimumEffect: Double = 0.0,
     ): Double
+
+    fun probabilityOfWidth(
+        size: Int,
+        width: Double,
+    ): Double
+
+    fun findSizeForWidth(
+        target: Double,
+        width: Double,
+    ): StudySize
 
     fun findEffect(
         size: Int,
@@ -60,5 +71,6 @@ internal interface StudyTest {
     fun findSize(
         target: Double,
         effects: NormalEffects,
+        minimumEffect: Double = 0.0,
     ): StudySize
 }
