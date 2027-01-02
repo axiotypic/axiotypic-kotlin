@@ -168,6 +168,18 @@ The tests check [the shared plans](../../test-data/axiotypic-dotnet/study-design
 run the Kotlin for each one. The compiler is a test dependency only.
 The root `./gradlew build` runs these tests and the library tests. It does not build the Android app.
 
+### Count outcomes from simulated studies
+
+The core tests also read the [fixed .NET outcomes](../../test-data/axiotypic-dotnet/study-designer-simulation.json).
+Each analysis has its own counts. A study claims a gain if its probability exceeds the cutoff. A narrow interval
+may equal the width limit. The core counts both goals separately, how often they coincide and how often a claim
+finds a true gain.
+
+In one case, 4 of 10 studies find a true gain. Two fits fail their sampling checks. Only one of those studies has
+a positive true gain, so the success rate could be 40% to 50%. The 95% Wilson limits also allow for the small
+number of studies and span 16.8% to 76.3%. A software error stops the calculation. The app still uses hypothetical
+counts and does not fit models on the phone.
+
 ## Edit a causal graph in the core
 
 `GraphEditor` holds the current study and selection. You can try it without a screen.
