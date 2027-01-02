@@ -101,10 +101,10 @@ object GraphFile {
                 if (causes.size < exposures.size) append(shared(graph[responses.single()], "outcome"))
                 if (outcomes.size < responses.size) append(shared(graph[exposures.single()], "cause"))
                 if (causes.size > 1) {
-                    append(askFor("cause", causes.map { graph[it].name }))
-                    append(" It does not give their joint effect.")
+                    append(askFor("cause", causes.map { graph[it] }, study.causeChoices))
+                    append(" The page does not estimate their joint effect.")
                 }
-                if (outcomes.size > 1) append(askFor("outcome", outcomes.map { graph[it].name }))
+                if (outcomes.size > 1) append(askFor("outcome", outcomes.map { graph[it] }, study.outcomeChoices))
             }
         return OpenedGraph(study, note)
     }
@@ -121,12 +121,36 @@ object GraphFile {
 
     private fun askFor(
         role: String,
-        names: List<String>,
-    ): String {
-        val choices = names.dropLast(1).joinToString() + " and " + names.last()
-        return " The file has the ${role}s $choices. " +
-            "Choose one of them, because the page asks about one $role at a time."
-    }
+        declared: List<GraphVariable>,
+        choices: List<GraphVariable>,
+    ): String =
+        buildString {
+            append(" The file has the ${role}s ${declared.names()}. ")
+            // The picker also offers measured variables that the file did not mark for this role.
+            val (available, hidden) = declared.partition { variable -> choices.any { it.id == variable.id } }
+            when {
+                hidden.isEmpty() -> {
+                    append("Choose one of them, because the page asks about one $role at a time.")
+                }
+
+                available.isEmpty() -> {
+                    append("You cannot choose any of them because they are unmeasured.")
+                }
+
+                else -> {
+                    append(hidden.names())
+                    append(if (hidden.size == 1) " is unmeasured. " else " are unmeasured. ")
+                    if (available.size == 1) {
+                        append("Only ${available.single().name} is available from this list.")
+                    } else {
+                        append("Choose ${available.names("or")} as the $role.")
+                    }
+                }
+            }
+        }
+
+    private fun List<GraphVariable>.names(conjunction: String = "and"): String =
+        if (size == 1) single().name else dropLast(1).joinToString { it.name } + " $conjunction " + last().name
 
     private fun fit(
         value: Double,
