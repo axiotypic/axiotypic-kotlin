@@ -27,6 +27,7 @@ import java.net.URLClassLoader
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -39,30 +40,18 @@ class PlanReferenceTest {
 
     private fun JsonObject.plan(): StudyPlan {
         val inputs = getValue("inputs").jsonObject
-        val design =
-            when (inputs.text("design")) {
-                "oneGroup" -> StudyDesign.ONE_GROUP
-                "paired" -> StudyDesign.PAIRED
-                "twoGroups" -> StudyDesign.TWO_GROUPS
-                else -> error("Unknown design")
-            }
-        val form =
-            MeansInputs(
-                design,
-                TestFields(
-                    inputs.text("gain"),
-                    inputs.text("standardDeviation"),
-                    inputs
-                        .getValue("gainStandardDeviation")
-                        .takeUnless { it == JsonNull }
-                        ?.jsonPrimitive
-                        ?.content,
-                    inputs.text("size"),
-                    inputs.text("level"),
-                    inputs.text("targetPercent"),
-                    inputs.text("claim") == "gainOrLoss",
-                ),
-            )
+        val kind = StudyDesign.entries.single { it.id == inputs.text("design") }
+        val sd = inputs.getValue("gainStandardDeviation")
+        var draft = StudyDraft().choose(kind)
+        draft = draft.edit(Field.GAIN, inputs.text("gain"))
+        draft = draft.edit(Field.SPREAD, inputs.text("standardDeviation"))
+        draft = draft.edit(UNCERTAIN, (sd != JsonNull).toString())
+        if (sd != JsonNull) draft = draft.edit(Field.GAIN_SD, sd.jsonPrimitive.content)
+        draft = draft.edit(Field.SIZE, inputs.text("size"))
+        draft = draft.edit(Field.LEVEL, inputs.text("level"))
+        draft = draft.edit(Field.TARGET, inputs.text("targetPercent"))
+        draft = draft.edit(TWO_SIDED, (inputs.text("claim") == "gainOrLoss").toString())
+        val form = assertIs<MeansInputs>(draft.inputs)
         return StudyPlanner().plan(assertNotNull(form.inputs()))
     }
 

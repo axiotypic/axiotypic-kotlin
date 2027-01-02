@@ -9,7 +9,10 @@ object StudyDesign {
     val PAIRED = MeansStudy("paired", "Paired changes", "Pairs", TTestDesign.PAIRED, "SD of changes")
     val ONE_GROUP = MeansStudy("oneGroup", "One group", "People", TTestDesign.ONE_SAMPLE)
     val REGRESSION = RegressionStudy
-    val entries = listOf(TWO_GROUPS, PAIRED, ONE_GROUP, REGRESSION)
+
+    fun example() = MeansInputs(fields = TestFields(gain = "5"))
+
+    val entries: List<StudyKind> = listOf(TWO_GROUPS, PAIRED, ONE_GROUP, REGRESSION)
 }
 
 interface StudyKind {
@@ -23,6 +26,11 @@ interface StudyKind {
 interface StudyInputs {
     val kind: StudyKind
     val problems: Map<String, String>
+    val form: StudyForm
+
+    fun share(parts: SharedParts): SharedParts = parts
+
+    fun take(parts: SharedParts): StudyInputs = this
 
     fun calculate(planner: StudyPlanner): StudyPage
 }

@@ -51,6 +51,32 @@ internal fun Bundle.plan() =
             ),
     )
 
+/** Restore in edit order so shared values come from the last study that used them. */
+internal fun StudyDraft.bundle() =
+    Bundle().apply {
+        putStringArrayList("order", ArrayList(history.map { it.kind.id }))
+        for (study in history) {
+            val values = Bundle()
+            for ((key, value) in study.form.values) values.putString(key, value)
+            putBundle("study:" + study.kind.id, values)
+        }
+    }
+
+internal fun Bundle.restoreDraft(transfer: StudyInputs?): StudyDraft {
+    var draft = StudyDraft()
+    for (id in getStringArrayList("order").orEmpty()) {
+        val kind = StudyDesign.entries.find { it.id == id } ?: continue
+        val initial = kind.create() ?: transfer?.takeIf { it.kind == kind } ?: continue
+        val values = getBundle("study:" + id) ?: continue
+        draft = draft.open(initial)
+        for (key in initial.form.values.keys) {
+            val text = values.getString(key) ?: continue
+            draft = draft.edit(key, text)
+        }
+    }
+    return draft
+}
+
 internal fun Activity.showCode(
     code: String,
     current: () -> Boolean,

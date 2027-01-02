@@ -46,6 +46,8 @@ class PlanTest : Instrumentation() {
                 waitForIdleSync()
                 checkPlan()
                 checkGraph()
+                checkDraft()
+                checkExtraFields()
                 val counts = Intent(targetContext, SummaryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 activity = startActivitySync(counts)
                 ui { check((view(R.id.count) as TextView).text == "160 of 200") }
@@ -62,7 +64,9 @@ class PlanTest : Instrumentation() {
 
     private fun view(id: Int) = activity.findViewById<View>(id)
 
-    private fun field(id: Int) = activity.findViewById<EditText>(id)
+    private fun control(key: String): View = view(R.id.form).findViewWithTag(key)
+
+    private fun field(key: String) = control(key) as EditText
 
     private fun waitForPlan() {
         val deadline = SystemClock.elapsedRealtime() + 60_000
@@ -94,8 +98,15 @@ class PlanTest : Instrumentation() {
     private fun checkPlan() {
         ui {
             check(!view(R.id.copy).isShown)
-            check(view(R.id.size_label).labelFor == R.id.size)
-            check(view(R.id.spread_label).labelFor == R.id.spread)
+            check((view(R.id.design) as Spinner).count == 3)
+            val editors = descendants(view(R.id.form)).filter { it is EditText || it is CheckBox }
+            val order = listOf("gain", "size", "uncertain", "spread", "gainSd", "twoSided", "level", "target")
+            check(editors.map { it.tag }.toList() == order)
+            for (editor in editors.filterIsInstance<EditText>()) {
+                check(control("label:" + editor.tag).labelFor == editor.id)
+            }
+            check(control("label:size").labelFor == field("size").id)
+            check(control("label:spread").labelFor == field("spread").id)
             check(view(R.id.status).accessibilityLiveRegion == View.ACCESSIBILITY_LIVE_REGION_POLITE)
         }
         tap(R.id.example)
@@ -114,24 +125,25 @@ class PlanTest : Instrumentation() {
             }
         check("| 64 | 80.1% | 66.7% |" in checkNotNull(report.text).toString())
         check("<td>66.7%</td>" in checkNotNull(report.htmlText))
+        val size = ui { field("size") }
         ui {
-            val size = field(R.id.size)
             size.requestFocus()
             size.setText("")
             check(!view(R.id.copy).isShown && !view(R.id.show_code).isShown)
             view(R.id.copy).performClick()
             check(clipboard.primaryClip?.getItemAt(0)?.text == report.text)
-            (view(R.id.uncertain) as CheckBox).isChecked = false
+            (control("uncertain") as CheckBox).isChecked = false
             (view(R.id.design) as Spinner).setSelection(1)
-            (view(R.id.two_sided) as CheckBox).isChecked = true
+            (control("twoSided") as CheckBox).isChecked = true
         }
         sendKeyDownUpSync(KeyEvent.KEYCODE_4)
         sendKeyDownUpSync(KeyEvent.KEYCODE_0)
         waitForPlan()
         ui {
-            check(field(R.id.size).text.toString() == "40")
-            check((view(R.id.size_label) as TextView).text == "Pairs")
-            check(!view(R.id.gain_sd).isShown)
+            check(field("size") === size)
+            check(field("size").text.toString() == "40") { "Typed 40, got ${field("size").text}." }
+            check((control("label:size") as TextView).text == "Pairs")
+            check(!control("gainSd").isShown)
             checkCharts(3)
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
             check(labels.any { it.contains("Smallest gain") })
@@ -275,21 +287,96 @@ class PlanTest : Instrumentation() {
         ui { check(view(R.id.transfer).requestFocus()) }
         sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
         activity = planner
-        await("The planner did not receive the graph.") { field(R.id.size).text.toString() == "150" }
+        await("The planner did not receive the graph.") { field("size").text.toString() == "150" }
         waitForPlan()
         ui {
-            check(field(R.id.gain).text.toString() == "2" && field(R.id.gain_sd).text.toString() == "1")
-            check(field(R.id.level).text.toString() == "0.025" && !(view(R.id.two_sided) as CheckBox).isChecked)
-            check("Prior grade, Exam version" in (view(R.id.regression) as TextView).text)
-            check(!(view(R.id.uncertain) as CheckBox).isChecked)
-            check(!view(R.id.gain_sd).isShown)
+            check(field("gain").text.toString() == "2" && field("gainSd").text.toString() == "1")
+            check(field("level").text.toString() == "0.025" && !(control("twoSided") as CheckBox).isChecked)
+            val notes = descendants(view(R.id.form)).filterIsInstance<TextView>()
+            check(notes.any { "Prior grade, Exam version" in it.text })
+            check(!(control("uncertain") as CheckBox).isChecked)
+            check(!control("gainSd").isShown)
             checkCharts(3)
-            view(R.id.uncertain).performClick()
+            control("uncertain").performClick()
         }
         waitForPlan()
         ui {
             val labels = descendants(view(R.id.output)).filterIsInstance<TextView>().map { it.text.toString() }
             check(labels.toList().containsAll(listOf("85.12%", "132", "230")))
+        }
+    }
+
+    private fun checkDraft() {
+        ui {
+            val spinner = view(R.id.design) as Spinner
+            check(spinner.count == 4 && spinner.selectedItemPosition == 3)
+            field("gainSd").setText("2.75")
+            control("uncertain").performClick()
+            spinner.setSelection(2)
+        }
+        await("The one-group study did not open.") {
+            (control("label:size") as TextView).text == "People" &&
+                descendants(view(R.id.form)).filterIsInstance<TextView>().none { "Prior grade" in it.text }
+        }
+        ui {
+            check(!control("gainSd").isShown)
+            check(field("gainSd").text.toString() == "2.75")
+            field("size").setText("")
+            check(!view(R.id.copy).isShown)
+        }
+        val monitor = addMonitor(MainActivity::class.java.name, null, false)
+        ui { activity.recreate() }
+        activity = checkNotNull(waitForMonitorWithTimeout(monitor, 15_000))
+        removeMonitor(monitor)
+        waitForIdleSync()
+        ui {
+            val spinner = view(R.id.design) as Spinner
+            check(spinner.count == 4 && spinner.selectedItemPosition == 2)
+            check(field("size").text.isEmpty() && !view(R.id.copy).isShown)
+            check(!control("gainSd").isShown)
+            spinner.setSelection(3)
+        }
+        await("The regression did not keep its adjustments.") {
+            descendants(view(R.id.form)).filterIsInstance<TextView>().any { "Prior grade, Exam version" in it.text }
+        }
+        ui {
+            check(field("size").text.isEmpty())
+            control("uncertain").performClick()
+            check(field("gainSd").text.toString() == "2.75")
+            field("size").setText("150")
+        }
+        waitForPlan()
+    }
+
+    // Exercise controls the built-in studies do not need yet, using the same Android renderer.
+    private fun checkExtraFields() {
+        val changes = mutableMapOf<String, String>()
+        ui {
+            val column = view(R.id.form) as LinearLayout
+            column.removeAllViews()
+            val renderer = StudyFormView(column) { key, text -> changes[key] = text }
+            val items =
+                listOf(
+                    FormField("method", "Method", FieldType.CHOICE, listOf("A", "B")),
+                    FormField("sizes", "Sizes", FieldType.LIST),
+                    FormTable("Scores", listOf("SD"), listOf("Reading" to listOf(FormField("reading", "Reading")))),
+                )
+            val fields = mapOf("method" to "A", "sizes" to "50, 70", "reading" to "10")
+            val extra =
+                object : StudyInputs by StudyDesign.example() {
+                    override val form =
+                        StudyForm(listOf(FormSection("Example", items)), fields) { _, _ -> error("Unused") }
+                }
+            renderer.show(extra)
+            check((control("label:reading") as TextView).text == "Reading SD")
+            check(control("label:reading").labelFor == field("reading").id)
+            field("sizes").setText("50, 70, 90")
+            field("reading").setText("30")
+            (control("method") as Spinner).setSelection(1)
+        }
+        await("Choice did not update.") { changes["method"] == "B" }
+        ui {
+            check(changes["sizes"] == "50, 70, 90" && changes["reading"] == "30")
         }
     }
 

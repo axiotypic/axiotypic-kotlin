@@ -1,7 +1,9 @@
 package com.axiotypic.studydesigner.causal
 
 import com.axiotypic.statistics.NormalEffects
+import com.axiotypic.studydesigner.RegressionInputs
 import com.axiotypic.studydesigner.StudyDesign
+import com.axiotypic.studydesigner.StudyDraft
 import com.axiotypic.studydesigner.StudyPlanner
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.TestFactory
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -57,7 +60,10 @@ class GraphPlanTest {
                         assertNull(transfer)
                         return@dynamicTest
                     }
-                    val form = assertNotNull(transfer)
+                    val opened = StudyDraft().open(assertNotNull(transfer))
+                    val back = opened.choose(StudyDesign.TWO_GROUPS).choose(StudyDesign.REGRESSION)
+                    val form = assertIs<RegressionInputs>(back.inputs)
+                    assertEquals(transfer, form)
                     val request = assertNotNull(form.inputs(), form.problems.toString())
                     val regression = form.regression
                     assertEquals(StudyDesign.REGRESSION, form.kind)

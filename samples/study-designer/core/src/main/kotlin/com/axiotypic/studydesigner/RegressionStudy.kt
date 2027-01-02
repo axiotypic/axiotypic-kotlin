@@ -26,6 +26,11 @@ data class RegressionInputs(
     override val kind = RegressionStudy
     private val model = RegressionModel(regression)
     override val problems = fields.problems(model)
+    override val form get() = fields.form(model, regression.description) { copy(fields = it) }
+
+    override fun share(parts: SharedParts) = parts.copy(test = fields)
+
+    override fun take(parts: SharedParts) = copy(fields = parts.test)
 
     fun inputs() = fields.inputs(model)
 

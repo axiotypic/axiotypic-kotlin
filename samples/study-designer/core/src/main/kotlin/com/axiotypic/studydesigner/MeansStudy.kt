@@ -22,6 +22,11 @@ data class MeansInputs(
 ) : StudyInputs {
     private val model = MeansModel(kind)
     override val problems = fields.problems(model)
+    override val form get() = fields.form(model) { copy(fields = it) }
+
+    override fun share(parts: SharedParts) = parts.copy(test = fields)
+
+    override fun take(parts: SharedParts) = copy(fields = parts.test)
 
     fun inputs() = fields.inputs(model)
 

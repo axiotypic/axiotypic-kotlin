@@ -24,8 +24,33 @@ internal data class PrecisionInputs(
     override val problems =
         buildMap {
             if (people.toIntOrNull() !in 2..1000) put("people", "Enter a whole number from 2 to 1,000.")
-            if (spreads.size != 2 || spreads.any { !((it.toDoubleOrNull() ?: 0.0) > 0) || !it.toDouble().isFinite() }) {
-                put("spreads", "Enter two numbers above 0.")
+            for ((name, text) in measures.zip(spreads)) {
+                val sd = text.toDoubleOrNull()
+                if (sd == null || !sd.isFinite() || sd <= 0) put(name, "Enter two numbers above 0.")
+            }
+        }
+
+    override val form get() =
+        StudyForm(
+            listOf(
+                FormSection(
+                    "The study",
+                    listOf(
+                        FormField("people", "People", FieldType.WHOLE, promptWhenEmpty = true),
+                        FormTable(
+                            "How much people differ",
+                            listOf("SD"),
+                            measures.map { it to listOf(FormField(it, "$it SD")) },
+                        ),
+                    ),
+                ),
+            ),
+            mapOf("people" to people) + measures.zip(spreads),
+        ) { key, text ->
+            if (key == "people") {
+                copy(people = text)
+            } else {
+                copy(spreads = spreads.toMutableList().apply { set(measures.indexOf(key), text) })
             }
         }
 

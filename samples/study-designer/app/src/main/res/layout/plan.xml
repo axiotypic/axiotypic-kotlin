@@ -45,47 +45,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
+            android:saveEnabled="false"
             android:spinnerMode="dropdown" />
-        <TextView android:id="@+id/regression" style="@style/Body" android:visibility="gone" />
-        <LinearLayout style="@style/Row">
-            <LinearLayout style="@style/Half">
-                <TextView style="@style/Prompt" android:labelFor="@+id/gain" android:text="@string/gain" />
-                <EditText android:id="@id/gain" style="@style/NumberField" android:importantForAutofill="no" />
-            </LinearLayout>
-            <LinearLayout style="@style/Half" android:layout_marginStart="12dp">
-                <TextView android:id="@+id/size_label" style="@style/Prompt"
-                    android:labelFor="@+id/size" android:text="@string/people_per_group" />
-                <EditText android:id="@id/size" style="@style/NumberField" android:importantForAutofill="no" android:inputType="number" />
-            </LinearLayout>
-        </LinearLayout>
-        <CheckBox
-            android:id="@+id/uncertain"
-            style="@style/Choice"
-            android:layout_marginTop="8dp"
-            android:text="@string/uncertain" />
-        <LinearLayout style="@style/Row">
-            <LinearLayout style="@style/Half">
-                <TextView android:id="@+id/spread_label" style="@style/Prompt"
-                    android:labelFor="@+id/spread" android:text="@string/sd_scores" />
-                <EditText android:id="@id/spread" style="@style/NumberField" android:importantForAutofill="no" />
-            </LinearLayout>
-            <LinearLayout style="@style/Half" android:layout_marginStart="12dp" android:id="@+id/gain_sd_group">
-                <TextView style="@style/Prompt" android:labelFor="@+id/gain_sd" android:text="@string/gain_sd" />
-                <EditText android:id="@id/gain_sd" style="@style/NumberField" android:importantForAutofill="no" />
-            </LinearLayout>
-        </LinearLayout>
-        <TextView style="@style/Body" android:layout_marginTop="8dp" android:text="@string/explain_sd" android:textSize="14sp" />
-        <CheckBox android:id="@+id/two_sided" style="@style/Choice" android:text="@string/two_sided" />
-        <LinearLayout style="@style/Row">
-            <LinearLayout style="@style/Half">
-                <TextView style="@style/Prompt" android:labelFor="@+id/level" android:text="@string/level" />
-                <EditText android:id="@id/level" style="@style/NumberField" android:importantForAutofill="no" />
-            </LinearLayout>
-            <LinearLayout style="@style/Half" android:layout_marginStart="12dp">
-                <TextView style="@style/Prompt" android:labelFor="@+id/target" android:text="@string/target" />
-                <EditText android:id="@id/target" style="@style/NumberField" android:importantForAutofill="no" android:imeOptions="actionDone" />
-            </LinearLayout>
-        </LinearLayout>
+        <LinearLayout android:id="@+id/form" style="@style/Column" />
         <TextView
             android:id="@+id/status"
             style="@style/Label"

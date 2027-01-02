@@ -5,15 +5,11 @@ import android.content.ClipData
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
-import android.text.Editable
-import android.text.TextWatcher
 import android.util.Log
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -24,15 +20,10 @@ class MainActivity : Activity() {
     private var transferred: RegressionInputs? = null
     private val jobs = LatestCalculation({ runOnUiThread(it) }, StudyPlanner()::calculate)
     private lateinit var design: Spinner
-    private lateinit var uncertain: CheckBox
-    private lateinit var twoSided: CheckBox
-    private lateinit var fields: Map<String, EditText>
+    private lateinit var form: StudyFormView
     private lateinit var status: TextView
     private lateinit var output: LinearLayout
-    private var editing = false
-    private var previous: StudyInputs? = null
-
-    private val kinds get() = StudyDesign.entries.filter { it.create() != null || it == transferred?.kind }
+    private var draft = StudyDraft()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,22 +31,11 @@ class MainActivity : Activity() {
         graphFile = savedInstanceState?.getString(GRAPH_FILE)
         transferred = savedInstanceState?.getBundle(REGRESSION_PLAN)?.plan()
         design = findViewById(R.id.design)
-        uncertain = findViewById(R.id.uncertain)
-        twoSided = findViewById(R.id.two_sided)
         status = findViewById(R.id.status)
         output = findViewById(R.id.output)
-        fields =
-            mapOf(
-                Field.GAIN to findViewById(R.id.gain),
-                Field.SIZE to findViewById(R.id.size),
-                Field.SPREAD to findViewById(R.id.spread),
-                Field.GAIN_SD to findViewById(R.id.gain_sd),
-                Field.LEVEL to findViewById(R.id.level),
-                Field.TARGET to findViewById(R.id.target),
-            )
-        design.adapter =
-            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, kinds.map { it.title })
-        if (savedInstanceState == null) populate(TestFields())
+        form = StudyFormView(findViewById(R.id.form)) { key, value -> show(draft.edit(key, value)) }
+        val restored = savedInstanceState?.getBundle(DRAFT)?.restoreDraft(transferred) ?: draft
+        show(restored, initial = true)
         design.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(
@@ -63,38 +43,17 @@ class MainActivity : Activity() {
                     view: View?,
                     position: Int,
                     id: Long,
-                ) = edit()
+                ) {
+                    if (position == design.selectedItemPosition) show(draft.choose(draft.kinds[position]))
+                }
 
                 override fun onNothingSelected(parent: AdapterView<*>) = Unit
             }
-        val watcher =
-            object : TextWatcher {
-                override fun beforeTextChanged(
-                    s: CharSequence?,
-                    start: Int,
-                    count: Int,
-                    after: Int,
-                ) = Unit
 
-                override fun onTextChanged(
-                    s: CharSequence?,
-                    start: Int,
-                    before: Int,
-                    count: Int,
-                ) = Unit
-
-                override fun afterTextChanged(s: Editable?) = edit()
-            }
-        fields.values.forEach { it.addTextChangedListener(watcher) }
-        for (choice in listOf(uncertain, twoSided)) choice.setOnCheckedChangeListener { _, _ -> edit() }
-
-        findViewById<Button>(R.id.example).setOnClickListener { populate(TestFields(gain = "5")) }
+        findViewById<Button>(R.id.example).setOnClickListener { show(draft.open(StudyDesign.example())) }
         findViewById<Button>(R.id.graph).setOnClickListener {
             val sd =
-                fields
-                    .getValue(Field.SPREAD)
-                    .text
-                    .toString()
+                draft.shared.test.spread
                     .replace(',', '.')
                     .toDoubleOrNull()
             val request =
@@ -111,12 +70,7 @@ class MainActivity : Activity() {
             copy(ClipData.newHtmlText(getString(R.string.power), report.markdown, report.html))
         }
         findViewById<Button>(R.id.show_code).setOnClickListener {
-            jobs.current?.let { plan ->
-                showCode(plan.code) {
-                    jobs.current ===
-                        plan
-                }
-            }
+            jobs.current?.let { plan -> showCode(plan.code) { jobs.current === plan } }
         }
         findViewById<Button>(R.id.licenses).setOnClickListener { showLicenses() }
     }
@@ -124,6 +78,7 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(GRAPH_FILE, graphFile)
         outState.putBundle(REGRESSION_PLAN, transferred?.bundle())
+        outState.putBundle(DRAFT, draft.bundle())
         super.onSaveInstanceState(outState)
     }
 
@@ -137,83 +92,41 @@ class MainActivity : Activity() {
         graphFile = data.getStringExtra(GRAPH_FILE)
         val form = data.getBundleExtra(REGRESSION_PLAN)?.plan() ?: return
         transferred = form
-        design.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, kinds.map { it.title })
-        populate(form.fields.copy(gainIsUncertain = uncertain.isChecked), form.kind)
+        val fields = form.fields.copy(gainIsUncertain = draft.shared.test.gainIsUncertain)
+        show(draft.open(form.copy(fields = fields)))
         findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
         design.requestFocus()
     }
 
-    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
-        editing = true
-        super.onRestoreInstanceState(savedInstanceState)
-        editing = false
-        edit()
-    }
-
-    private fun populate(
-        form: TestFields,
-        kind: StudyKind = StudyDesign.TWO_GROUPS,
+    private fun show(
+        next: StudyDraft,
+        initial: Boolean = false,
     ) {
-        editing = true
-        design.setSelection(kinds.indexOf(kind))
-        uncertain.isChecked = form.gainIsUncertain
-        twoSided.isChecked = form.twoSided
-        fields.getValue(Field.GAIN).setText(form.gain)
-        fields.getValue(Field.SIZE).setText(form.size)
-        fields.getValue(Field.SPREAD).setText(form.spread)
-        fields.getValue(Field.GAIN_SD).setText(form.gainSd)
-        fields.getValue(Field.LEVEL).setText(form.level)
-        fields.getValue(Field.TARGET).setText(form.target)
-        editing = false
-        edit()
-    }
-
-    private fun edit() {
-        if (editing) return
-
-        fun value(field: String) = fields.getValue(field).text.toString()
-        val kind = kinds[design.selectedItemPosition]
-        val values =
-            TestFields(
-                value(Field.GAIN),
-                value(Field.SPREAD),
-                value(Field.GAIN_SD).takeIf { uncertain.isChecked },
-                value(Field.SIZE),
-                value(Field.LEVEL),
-                value(Field.TARGET),
-                twoSided.isChecked,
-            )
-        val form =
-            if (kind is MeansStudy) {
-                MeansInputs(
-                    kind,
-                    values,
-                )
-            } else {
-                checkNotNull(transferred).copy(fields = values)
-            }
-        if (form == previous) return
-        previous = form
-        findViewById<TextView>(R.id.regression).apply {
-            visibility = if (kind == StudyDesign.REGRESSION) View.VISIBLE else View.GONE
-            text = transferred?.regression?.description
+        if (!initial && next === draft) return
+        val previous = draft
+        draft = next
+        if (initial || previous.kinds != next.kinds) {
+            design.adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, next.kinds.map { it.title })
         }
-        findViewById<TextView>(R.id.size_label).text = (kind as? MeansStudy)?.unit ?: "People"
-        findViewById<TextView>(R.id.spread_label).text = (kind as? MeansStudy)?.spreadLabel ?: "SD of scores"
-        findViewById<View>(R.id.gain_sd_group).visibility = if (uncertain.isChecked) View.VISIBLE else View.GONE
+        // An edit can arrive before the spinner delivers its pending selection.
+        if (initial || previous.inputs.kind != next.inputs.kind || previous.kinds != next.kinds) {
+            val position = next.kinds.indexOf(next.inputs.kind)
+            if (position != design.selectedItemPosition) design.setSelection(position)
+        }
+        form.show(next.inputs)
         output.visibility = View.GONE
         status.visibility = View.VISIBLE
-        for ((field, input) in fields) {
-            input.error = form.problems[field].takeUnless { field == Field.GAIN && values.gain.isEmpty() }
-        }
-        if (form.problems.isNotEmpty()) {
+        if (next.inputs.problems.isNotEmpty()) {
             jobs.cancel()
-            status.text = form.problems.values.joinToString("\n")
+            status.text =
+                next.inputs.problems.values
+                    .joinToString("\n")
             return
         }
         status.setText(R.string.calculating)
         val start = SystemClock.elapsedRealtime()
-        jobs.submit(form) { result ->
+        jobs.submit(next.inputs) { result ->
             val plan = result.getOrNull()
             if (plan == null) {
                 status.setText(R.string.failure)
@@ -238,4 +151,5 @@ class MainActivity : Activity() {
     }
 }
 
+private const val DRAFT = "draft"
 private const val OPEN_GRAPH = 40

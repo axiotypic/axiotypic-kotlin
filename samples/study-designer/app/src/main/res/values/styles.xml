@@ -28,10 +28,6 @@
         <item name="android:orientation">horizontal</item>
         <item name="android:gravity">center_vertical</item>
     </style>
-    <style name="Half" parent="Column">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_weight">1</item>
-    </style>
     <style name="Prompt" parent="Label">
         <item name="android:textSize">14sp</item>
         <item name="android:layout_marginTop">12dp</item>
