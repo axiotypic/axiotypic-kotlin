@@ -91,9 +91,13 @@ private fun StudyPlan.estimates(): Chart {
     val limit = result.criticalEstimate
     val cuts = if (inputs.twoSided) listOf(-limit, limit) else listOf(limit)
 
+    val regression = inputs.test().regressionAt(inputs.size)
+
     fun density(gain: Double): List<Point> {
         val error = result.standardError
         val t = NoncentralStudentT(result.degreesOfFreedom, gain / error)
+
+        fun densityAt(x: Double) = regression?.density(x, gain) ?: t.density(x)
         // Find the mode and trim each tail where the curve falls below 0.1% of its peak.
         var low = 0.0
         var high = t.noncentrality
@@ -101,23 +105,23 @@ private fun StudyPlan.estimates(): Chart {
             repeat(40) {
                 checkCancelled()
                 val third = (high - low) / 3
-                if (t.density(low + third) < t.density(high - third)) low += third else high -= third
+                if (densityAt(low + third) < densityAt(high - third)) low += third else high -= third
             }
         }
         val peak = (low + high) / 2
-        val cutoff = t.density(peak) * 0.001
+        val cutoff = densityAt(peak) * 0.001
 
         fun end(side: Int): Double {
             var near = 0.0
             var far = 1.0
-            while (t.density(peak + side * far) > cutoff) {
+            while (densityAt(peak + side * far) > cutoff) {
                 checkCancelled()
                 near = far
                 far *= 2
             }
             repeat(20) {
                 val middle = (near + far) / 2
-                if (t.density(peak + side * middle) > cutoff) near = middle else far = middle
+                if (densityAt(peak + side * middle) > cutoff) near = middle else far = middle
             }
             return (peak + side * far) * error
         }
@@ -126,7 +130,7 @@ private fun StudyPlan.estimates(): Chart {
         val x = grid(start, finish, 240) + cuts.filter { it in start..finish }
         return x.sorted().map {
             checkCancelled()
-            Point(it, t.density(it / error) / error)
+            Point(it, densityAt(it / error) / error)
         }
     }
     val loss = if (inputs.twoSided) " A loss counts below -${rounded(limit)}." else ""

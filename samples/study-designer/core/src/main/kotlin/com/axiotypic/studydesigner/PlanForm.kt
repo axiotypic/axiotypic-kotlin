@@ -35,6 +35,7 @@ data class PlanForm(
     val target: String = "80",
     val twoSided: Boolean = false,
     val regression: RegressionDesign? = null,
+    val gainIsUncertain: Boolean = gainSd != null,
 ) {
     private fun String.number() = trim().replace(',', '.').toDoubleOrNull() ?: Double.NaN
 
@@ -53,7 +54,7 @@ data class PlanForm(
             if (spread.number() !in scoreRange) {
                 put(Field.SPREAD, "Enter a standard deviation from 0.001 to 100,000.")
             }
-            if (gainSd != null && gainSd.number() !in range) {
+            if (gainIsUncertain && (gainSd == null || gainSd.number() !in range)) {
                 put(Field.GAIN_SD, "Enter an SD of plausible gains from ${entered(range.start)} to 100,000.")
             }
             if (design == StudyDesign.REGRESSION && model == null) {
@@ -77,7 +78,7 @@ data class PlanForm(
                 design,
                 gain.number(),
                 spread.number(),
-                gainSd?.number(),
+                gainSd?.takeIf { gainIsUncertain }?.number(),
                 checkNotNull(count),
                 level.number(),
                 target.number(),

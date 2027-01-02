@@ -1,5 +1,6 @@
 package com.axiotypic.studydesigner.causal
 
+import com.axiotypic.statistics.NormalEffects
 import com.axiotypic.studydesigner.StudyDesign
 import com.axiotypic.studydesigner.StudyPlanner
 import kotlinx.serialization.json.Json
@@ -48,13 +49,10 @@ class GraphPlanTest {
                     val inputs = GraphFile.read(case.getValue("study").toString()).inputs
                     val analysis = CausalAnalyst().analyze(inputs)
                     val expected = entry.jsonObject
-                    val sd =
-                        expected
-                            .getValue("before")
-                            .jsonObject
-                            .text("standardDeviation")
-                            .toDoubleOrNull()
-                    val transfer = analysis.toPlan(sd)
+                    val before = expected.getValue("before").jsonObject
+                    val sd = before.text("standardDeviation").toDoubleOrNull()
+                    val uncertain = before.text("gainIsUncertain").toBooleanStrict()
+                    val transfer = analysis.toPlan(sd, uncertain)
                     if (expected["inputs"] == JsonNull) {
                         assertNull(transfer)
                         return@dynamicTest
@@ -74,7 +72,9 @@ class GraphPlanTest {
                         compare("spread", regression.spread)
                         compare("standardDeviation", request.spread)
                         compare("gain", request.gain)
-                        compare("gainStandardDeviation", request.gainSd)
+                        assertEquals(text("gainIsUncertain").toBoolean(), form.gainIsUncertain)
+                        compare("gainStandardDeviation", form.gainSd?.toDouble())
+                        assertEquals(form.gainSd?.takeIf { uncertain }?.toDouble(), request.gainSd)
                         compare("level", request.level)
                         compare("targetPercent", request.targetPercent)
                         assertEquals(text("people").toInt(), request.size)
@@ -85,14 +85,26 @@ class GraphPlanTest {
                     with(expected.getValue("results").jsonObject) {
                         assertEquals(text("degreesOfFreedom").toDouble(), plan.result.degreesOfFreedom)
                         compare("power", plan.result.power)
-                        compare("success", plan.assurance)
+                        if (getValue("success") == JsonNull) {
+                            assertNull(plan.assurance)
+                            assertNull(plan.sizes.assurance)
+                        } else {
+                            compare("success", plan.assurance)
+                        }
                         compare("standardError", plan.result.standardError)
                         compare("criticalEstimate", plan.result.criticalEstimate)
                         compare("smallestGain", plan.smallestGain)
-                        val success = assertNotNull(plan.sizes.assurance)
-                        getValue("sizeForSuccess").jsonObject.compare("ceiling", success.ceiling)
-                        for ((key, actual) in listOf("sizeForPower" to plan.sizes.power, "sizeForSuccess" to success)) {
+                        for ((key, actual) in listOf(
+                            "sizeForPower" to plan.sizes.power,
+                            "sizeForSuccess" to plan.sizes.assurance,
+                        )) {
+                            if (getValue(key) == JsonNull) {
+                                assertNull(actual)
+                                continue
+                            }
+                            assertNotNull(actual)
                             val size = getValue(key).jsonObject
+                            if (key == "sizeForSuccess") size.compare("ceiling", actual.ceiling)
                             assertEquals(size.text("size").toIntOrNull(), actual.size)
                             assertEquals(
                                 size.text("status").lowercase(),
@@ -109,6 +121,22 @@ class GraphPlanTest {
                 }
             }
         }
+
+    @Test
+    fun `the tutoring regression matches the small one and two sided studies in dotnet`() {
+        val form = assertNotNull(CausalAnalyst().analyze(tutoringStudy()).toPlan(10.0))
+        val inputs = assertNotNull(form.copy(size = "12").inputs())
+        val planner = StudyPlanner()
+        val one = planner.plan(inputs)
+        assertEquals(0.0974730149348409, one.result.power, 1e-9)
+        assertEquals(3.1284813229573847, one.result.exaggeration, 1e-9)
+        assertEquals(0.10868495082086084, assertNotNull(one.assurance), 1e-9)
+        val both = planner.plan(inputs.copy(twoSided = true))
+        assertEquals(0.05727006063062786, both.result.power, 1e-9)
+        val gainOnly = inputs.copy(level = inputs.level / 2).test()
+        assertEquals(gainOnly.power(12, inputs.gain), both.result.power * (1 - both.result.wrongSignRate), 1e-12)
+        assertEquals(gainOnly.assurance(12, NormalEffects(2.0, 1.0)), both.assurance)
+    }
 
     @Test
     fun `the short report includes the rejected choice and the remedies can each be undone`() {
@@ -136,7 +164,7 @@ class GraphPlanTest {
     fun `transfer requires a valid choice a positive spread and a nonzero effect`() {
         val study = CausalAnalyst().analyze(tutoringStudy())
         assertEquals(
-            "85.13%",
+            "85.12%",
             StudyPlanner()
                 .plan(assertNotNull(study.toPlan(10.0)?.inputs()))
                 .chances

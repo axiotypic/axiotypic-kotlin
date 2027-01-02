@@ -8,7 +8,6 @@ import com.axiotypic.statistics.PlannedTTest
 import com.axiotypic.statistics.TTestDesign
 import com.axiotypic.studydesigner.causal.RegressionDesign
 import com.axiotypic.studydesigner.causal.firstSize
-import com.axiotypic.studydesigner.causal.regressionAt
 
 internal data class StudySize(
     val status: PlannedSizeStatus,
@@ -22,7 +21,15 @@ internal data class StudySize(
     ) : this(value.status, value.size, value.probability, value.ceiling, value.largestSize)
 }
 
-/** Convert a regression at each size to the equivalent one-sample test. All gains are in points. */
+internal data class StudyResult(
+    val standardError: Double,
+    val degreesOfFreedom: Double,
+    val criticalEstimate: Double,
+    val power: Double,
+    val wrongSignRate: Double,
+    val exaggeration: Double,
+)
+
 internal class StudyTest(
     design: TTestDesign,
     private val sd: Double,
@@ -33,30 +40,44 @@ internal class StudyTest(
     private val means = if (regression == null) PlannedTTest(design, sd, direction, level) else null
     val minimum = regression?.let { it.adjusted.size + 4 } ?: 2
 
-    private fun at(size: Int): Pair<PlannedTTest, Int> {
-        val model = regression ?: return checkNotNull(means) to size
-        return regressionAt(size, model.adjusted.size, sd * model.spread, direction, level)
+    // A curve or chart can use the same distribution for many different gains.
+    private var last: RegressionTest? = null
+
+    private fun at(size: Int): RegressionTest {
+        last?.takeIf { it.size == size }?.let { return it }
+        val model = checkNotNull(regression)
+        return RegressionTest(
+            size,
+            model.adjusted.size,
+            sd * model.spread,
+            direction == AlternativeHypothesis.TWO_SIDED,
+            level,
+        ).also { last = it }
     }
 
     fun power(
         size: Int,
         gain: Double,
-    ) = at(size).let { (test, n) -> test.power(n, gain) }
+    ) = means?.power(size, gain) ?: at(size).power(gain)
 
     fun result(
         size: Int,
         gain: Double,
-    ) = at(size).let { (test, n) -> test.result(n, gain) }
+    ) = means?.result(size, gain)?.run {
+        StudyResult(standardError, degreesOfFreedom, criticalEstimate, power, wrongSignRate, exaggeration)
+    } ?: at(size).result(gain)
 
     fun assurance(
         size: Int,
         effects: NormalEffects,
-    ) = at(size).let { (test, n) -> test.assurance(n, effects) }
+    ) = means?.assurance(size, effects) ?: at(size).assurance(effects)
 
     fun findEffect(
         size: Int,
         target: Double,
-    ) = at(size).let { (test, n) -> test.findEffect(n, target) }
+    ) = means?.findEffect(size, target) ?: at(size).findEffect(target)
+
+    fun regressionAt(size: Int) = regression?.let { at(size) }
 
     fun findSize(
         target: Double,
