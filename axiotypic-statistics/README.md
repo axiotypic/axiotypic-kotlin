@@ -53,6 +53,16 @@ test.findSize(target = 0.8, effects = gains).size // 148 per group
 test.findEffect(size = 64, target = 0.8) // about 4.99 points
 ```
 
+To count only true gains of at least 2 points, use `test.findSize(0.8, gains, minimumEffect = 2.0)`.
+This needs 189 per group. The test still compares the gain with zero. Only 84.1% of plausible gains
+reach 2 points, so a target of 85% is out of reach.
+
+For a two-sided test, `PlannedTTest(TTestDesign.TWO_SAMPLE, 10.0)` uses a 95% confidence interval.
+Its `probabilityOfWidth(64, 7.0)` is 52.0%. Its `findSizeForWidth(0.8, 7.0)` gives 71 per group.
+For a regression slope, `PlannedRegressionInterval` allows the predictor to vary between studies.
+Pass the ratio of residual standard deviations (outcome divided by predictor) and the number of
+other predictors. Both calculations use the full width of the interval.
+
 The standard deviation of 10 describes differences between people. The 3 describes uncertainty about the true
 gain. With this normal distribution, about 4.78% of plausible differences are losses. Even a study that detected
 every real gain could succeed only about 95.22% of the time.

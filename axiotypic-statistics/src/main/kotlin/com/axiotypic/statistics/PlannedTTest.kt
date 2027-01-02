@@ -1,5 +1,6 @@
 package com.axiotypic.statistics
 
+import org.apache.commons.statistics.distribution.ChiSquaredDistribution
 import org.apache.commons.statistics.distribution.NormalDistribution
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -23,7 +24,24 @@ public data class NormalEffects(
     }
 
     /** The chance of a true decrease, before seeing any results. */
-    val probabilityBelowZero: Double get() = normal.cumulativeProbability(-mean / standardDeviation)
+    val probabilityBelowZero: Double get() = probabilityBelow(0.0)
+
+    /** Chance that the true effect is below [limit]. */
+    public fun probabilityBelow(limit: Double): Double = normal.cumulativeProbability(standardize(limit))
+
+    /** Chance that the true effect exceeds [limit], including small upper tails. */
+    public fun probabilityAbove(limit: Double): Double = normal.survivalProbability(standardize(limit))
+
+    private fun standardize(limit: Double): Double {
+        require(limit.isFinite()) { "The limit must be finite." }
+        val difference = limit - mean
+        return if (difference.isFinite()) {
+            difference / standardDeviation
+        } else {
+            limit / standardDeviation -
+                mean / standardDeviation
+        }
+    }
 }
 
 /**
@@ -174,20 +192,74 @@ public class PlannedTTest(
     public fun assurance(
         size: Int,
         effects: NormalEffects,
-    ): Double = Rule(size).average(effects)
+    ): Double = assurance(size, effects, 0.0)
+
+    /** Count only true effects of at least [minimumEffect] in the planned direction. Significance still tests zero. */
+    public fun assurance(
+        size: Int,
+        effects: NormalEffects,
+        minimumEffect: Double,
+    ): Double = Rule(size).average(effects, ceiling(effects, minimumEffect))
 
     /** Find the first size with [assurance] at least [target], which must be between zero and one. */
     public fun findSize(
         target: Double,
         effects: NormalEffects,
         largestSize: Int = 1_000_000,
+    ): PlannedSize = findSize(target, effects, 0.0, largestSize)
+
+    /** Find the first size reaching [target] when only effects of at least [minimumEffect] count. */
+    public fun findSize(
+        target: Double,
+        effects: NormalEffects,
+        minimumEffect: Double,
+        largestSize: Int = 1_000_000,
     ): PlannedSize {
         validateTarget(target, 0.0)
-        return searchSize(target, ceiling(effects), largestSize) { assurance(it, effects) }
+        val maximum = ceiling(effects, minimumEffect)
+        return searchSize(target, maximum, largestSize) { Rule(it).average(effects, maximum) }
     }
 
-    private fun ceiling(effects: NormalEffects) =
-        normal.cumulativeProbability(direction * effects.mean / effects.standardDeviation)
+    private fun ceiling(
+        effects: NormalEffects,
+        minimumEffect: Double,
+    ): Double {
+        require(minimumEffect.isFinite() && minimumEffect >= 0) { "The minimum effect must be finite and nonnegative." }
+        return if (direction < 0) effects.probabilityBelow(-minimumEffect) else effects.probabilityAbove(minimumEffect)
+    }
+
+    /** Chance that the two-sided interval at confidence level 1 minus [level] is at most [width] wide. */
+    public fun probabilityOfWidth(
+        size: Int,
+        width: Double,
+    ): Double {
+        require(twoSided) { "Interval width needs a two-sided test." }
+        require(size >= 2) { "The size must be at least two." }
+        require(width.isFinite() && width > 0) { "The width must be positive and finite." }
+        return widthBound(size, size, width)
+    }
+
+    /** Find the first size giving a chance of at least [target] of an interval at most [width] wide. */
+    public fun findSizeForWidth(
+        target: Double,
+        width: Double,
+        largestSize: Int = 1_000_000,
+    ): PlannedSize {
+        require(twoSided) { "Interval width needs a two-sided test." }
+        return searchWidth(2, largestSize, target, width, ::widthBound)
+    }
+
+    private fun widthBound(
+        first: Int,
+        last: Int,
+        width: Double,
+    ): Double {
+        val rule = Rule(last)
+        val ratio = width / standardDeviation / (2 * rule.critical)
+        // The observed variance divided by the planned variance is chi-squared divided by df.
+        val limit = rule.df * last / groups * ratio * ratio
+        return ChiSquaredDistribution.of(groups * (first - 1.0)).cumulativeProbability(limit)
+    }
 
     private inner class Rule(
         size: Int,
@@ -213,8 +285,10 @@ public class PlannedTTest(
             return t.upperProbability(critical) + if (twoSided) t.cumulativeProbability(-critical) else 0.0
         }
 
-        fun average(effects: NormalEffects): Double {
-            val ceiling = ceiling(effects)
+        fun average(
+            effects: NormalEffects,
+            ceiling: Double,
+        ): Double {
             if (ceiling == 0.0) return 0.0
 
             // Form normal quantiles in units of the larger input. In the original units the sum can
@@ -225,9 +299,9 @@ public class PlannedTTest(
             val errorsPerUnit = unit / standardDeviation * scale
             if (errorsPerUnit.isInfinite()) return ceiling
             if (errorsPerUnit == 0.0) return ceiling * tail
-            if (sd == 0.0) return statistic(shift(direction * effects.mean)).upperProbability(critical)
+            if (sd == 0.0) return ceiling * statistic(shift(direction * effects.mean)).upperProbability(critical)
 
-            // Integrate over the share of positive effects above each possible difference. This keeps the
+            // Integrate over the share of qualifying effects above each possible difference. This keeps the
             // interval finite even for very wide distributions. Always count just the favorable tail.
             fun at(share: Double): Double {
                 val difference = mean + sd * normal.inverseSurvivalProbability(share * ceiling)

@@ -138,7 +138,17 @@ public final class com/axiotypic/statistics/NormalEffects {
 	public final fun getProbabilityBelowZero ()D
 	public final fun getStandardDeviation ()D
 	public fun hashCode ()I
+	public final fun probabilityAbove (D)D
+	public final fun probabilityBelow (D)D
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/axiotypic/statistics/PlannedRegressionInterval {
+	public fun <init> (DID)V
+	public synthetic fun <init> (DIDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun findSizeForWidth (DDI)Lcom/axiotypic/statistics/PlannedSize;
+	public static synthetic fun findSizeForWidth$default (Lcom/axiotypic/statistics/PlannedRegressionInterval;DDIILjava/lang/Object;)Lcom/axiotypic/statistics/PlannedSize;
+	public final fun probabilityOfWidth (ID)D
 }
 
 public final class com/axiotypic/statistics/PlannedSize {
@@ -170,16 +180,22 @@ public final class com/axiotypic/statistics/PlannedTTest {
 	public fun <init> (Lcom/axiotypic/statistics/TTestDesign;DLcom/axiotypic/statistics/AlternativeHypothesis;D)V
 	public synthetic fun <init> (Lcom/axiotypic/statistics/TTestDesign;DLcom/axiotypic/statistics/AlternativeHypothesis;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun assurance (ILcom/axiotypic/statistics/NormalEffects;)D
+	public final fun assurance (ILcom/axiotypic/statistics/NormalEffects;D)D
 	public final fun findEffect (ID)D
 	public final fun findSize (DDI)Lcom/axiotypic/statistics/PlannedSize;
+	public final fun findSize (DLcom/axiotypic/statistics/NormalEffects;DI)Lcom/axiotypic/statistics/PlannedSize;
 	public final fun findSize (DLcom/axiotypic/statistics/NormalEffects;I)Lcom/axiotypic/statistics/PlannedSize;
 	public static synthetic fun findSize$default (Lcom/axiotypic/statistics/PlannedTTest;DDIILjava/lang/Object;)Lcom/axiotypic/statistics/PlannedSize;
+	public static synthetic fun findSize$default (Lcom/axiotypic/statistics/PlannedTTest;DLcom/axiotypic/statistics/NormalEffects;DIILjava/lang/Object;)Lcom/axiotypic/statistics/PlannedSize;
 	public static synthetic fun findSize$default (Lcom/axiotypic/statistics/PlannedTTest;DLcom/axiotypic/statistics/NormalEffects;IILjava/lang/Object;)Lcom/axiotypic/statistics/PlannedSize;
+	public final fun findSizeForWidth (DDI)Lcom/axiotypic/statistics/PlannedSize;
+	public static synthetic fun findSizeForWidth$default (Lcom/axiotypic/statistics/PlannedTTest;DDIILjava/lang/Object;)Lcom/axiotypic/statistics/PlannedSize;
 	public final fun getAlternative ()Lcom/axiotypic/statistics/AlternativeHypothesis;
 	public final fun getDesign ()Lcom/axiotypic/statistics/TTestDesign;
 	public final fun getLevel ()D
 	public final fun getStandardDeviation ()D
 	public final fun power (ID)D
+	public final fun probabilityOfWidth (ID)D
 	public final fun result (ID)Lcom/axiotypic/statistics/PlannedTTestResult;
 }
 
